@@ -1,5 +1,7 @@
 ﻿using Microsoft.UI.Xaml;
 
+using ListPokerApp.Services;
+
 // To learn more about WinUI, the WinUI project structure,
 // and more about our project templates, see: http://aka.ms/winui-project-info.
 
@@ -17,9 +19,19 @@ namespace ListPokerApp.WinUI
         public App()
         {
             this.InitializeComponent();
+            UnhandledException += OnUnhandledException;
         }
 
         protected override MauiApp CreateMauiApp() => MauiProgram.CreateMauiApp();
+
+        private static void OnUnhandledException(object sender, Microsoft.UI.Xaml.UnhandledExceptionEventArgs args)
+        {
+            if (IPlatformApplication.Current?.Services.GetService<UnhandledExceptionReporter>() is { } reporter)
+            {
+                args.Handled = true;
+                reporter.Report("WinUI", args.Exception ?? new InvalidOperationException(args.Message));
+            }
+        }
     }
 
 }

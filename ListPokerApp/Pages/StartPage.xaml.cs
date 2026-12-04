@@ -19,4 +19,14 @@ public partial class StartPage : ContentPage
         });
 #endif
     }
+
+    protected override void OnAppearing()
+    {
+        base.OnAppearing();
+        if (BindingContext is StartViewModel { IsReady: false, CanRetry: false } viewModel &&
+            viewModel.LoadCommand.CanExecute(null))
+        {
+            viewModel.LoadCommand.Execute(null);
+        }
+    }
 }

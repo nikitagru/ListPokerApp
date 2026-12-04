@@ -7,8 +7,18 @@
              Title="Расписной покер">
     <VerticalStackLayout x:Name="Root" Padding="24" Spacing="12">
         <Label Text="Расписной покер" FontSize="24" />
-        <Button Text="Новая игра" Command="{Binding NewGameCommand}" HorizontalOptions="Start" />
-        <Button Text="Игроки" Command="{Binding PlayersCommand}" HorizontalOptions="Start" />
-        <Button Text="Открыть игру (временно)" Command="{Binding OpenGameCommand}" HorizontalOptions="Start" />
+        <HorizontalStackLayout Spacing="8" IsVisible="{Binding IsLoading}" AutomationId="StartupProgress">
+            <ActivityIndicator IsRunning="{Binding IsLoading}" WidthRequest="20" HeightRequest="20" />
+            <Label Text="Загрузка данных…" VerticalOptions="Center" />
+        </HorizontalStackLayout>
+        <Border Style="{StaticResource StartupNotice}" IsVisible="{Binding HasLoadMessage}" HorizontalOptions="Start">
+            <Label Text="{Binding LoadMessage}" TextColor="{StaticResource NoticeText}" AutomationId="StartupMessage" />
+        </Border>
+        <Button Text="Повторить загрузку" Command="{Binding LoadCommand}" IsVisible="{Binding CanRetry}"
+                HorizontalOptions="Start" AutomationId="RetryStartup" />
+        <Button Text="Новая игра" Command="{Binding NewGameCommand}" IsEnabled="{Binding IsReady}" HorizontalOptions="Start" />
+        <Button Text="Игроки" Command="{Binding PlayersCommand}" IsEnabled="{Binding IsReady}" HorizontalOptions="Start" />
+        <Button Text="Открыть игру (временно)" Command="{Binding OpenGameCommand}"
+                IsEnabled="{Binding IsReady}" HorizontalOptions="Start" />
     </VerticalStackLayout>
 </ContentPage>

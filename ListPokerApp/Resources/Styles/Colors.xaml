@@ -11,6 +11,14 @@
     <Color x:Key="Secondary">#DFD8F7</Color>
     <Color x:Key="SecondaryDarkText">#9880e5</Color>
     <Color x:Key="Tertiary">#2B0B98</Color>
+    <Color x:Key="PageBackground">#F7F7FA</Color>
+    <Color x:Key="InputBackground">#FFFFFF</Color>
+    <Color x:Key="InputPlaceholder">#606573</Color>
+    <Color x:Key="DisabledSurface">#E6E7EE</Color>
+    <Color x:Key="DisabledText">#4A4E58</Color>
+    <Color x:Key="NoticeBackground">#FFF3E8</Color>
+    <Color x:Key="NoticeBorder">#E7B995</Color>
+    <Color x:Key="NoticeText">#7F3615</Color>
 
     <Color x:Key="White">White</Color>
     <Color x:Key="Black">Black</Color>

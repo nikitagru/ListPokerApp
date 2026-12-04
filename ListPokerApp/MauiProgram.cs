@@ -1,4 +1,7 @@
 using CommunityToolkit.Maui;
+using CommunityToolkit.Maui.Storage;
+using ListPoker.Core.Services;
+using ListPoker.Core.Storage;
 using ListPokerApp.Pages;
 using ListPokerApp.Services;
 using ListPokerApp.ViewModels;
@@ -27,7 +30,9 @@ public static class MauiProgram
         builder.Logging.AddDebug();
 #endif
 
-        return builder.Build();
+        var app = builder.Build();
+        app.Services.GetRequiredService<UnhandledExceptionReporter>();
+        return app;
     }
 
     // Сервисы живут всё время работы приложения
@@ -35,10 +40,26 @@ public static class MauiProgram
     {
         services.AddSingleton<INavigationService, ShellNavigationService>();
         services.AddSingleton<IDialogService, DialogService>();
+        services.AddSingleton<IAppDataLocation, AppDataLocation>();
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton(provider =>
+            new JsonFileStore(provider.GetRequiredService<IAppDataLocation>().DirectoryPath));
+        services.AddSingleton<IGameStore>(provider => provider.GetRequiredService<JsonFileStore>());
+        services.AddSingleton<IPlayerStore>(provider => provider.GetRequiredService<JsonFileStore>());
+        services.AddSingleton<ISettingsStore>(provider => provider.GetRequiredService<JsonFileStore>());
+        services.AddSingleton<GameLibrary>();
+        services.AddSingleton<GameSaver>();
+        services.AddSingleton<PlayerDirectory>();
+        services.AddSingleton<SettingsService>();
+        services.AddSingleton<IFileSaver>(FileSaver.Default);
+        services.AddSingleton<ILoggerProvider, FileLoggerProvider>();
+        services.AddSingleton<UnhandledExceptionReporter>();
 #if WINDOWS
         services.AddSingleton<IPlatformInput, WindowsPlatformInput>();
+        services.AddSingleton<IWindowService, WindowsWindowService>();
 #else
         services.AddSingleton<IPlatformInput, NullPlatformInput>();
+        services.AddSingleton<IWindowService, NullWindowService>();
 #endif
     }
 
