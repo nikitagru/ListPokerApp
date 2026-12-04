@@ -12,7 +12,11 @@ public static class GameCalculator
     /// активная раздача, состояние игры и ошибки строк.
     /// </summary>
     /// <exception cref="InvalidOperationException">В закрытой раздаче не введён заказ или взятки — данные испорчены.</exception>
-    public static GameSummary Calculate(Game game)
+    public static GameSummary Calculate(Game game) => Calculate(game, draftRoundIndex: null);
+
+    // В черновике закрытой раздачи значения могут быть временно очищены.
+    // Такая строка сохраняет своё место среди закрытых раздач, но пока не даёт очков.
+    internal static GameSummary Calculate(Game game, int? draftRoundIndex)
     {
         ArgumentNullException.ThrowIfNull(game);
 
@@ -21,6 +25,7 @@ public static class GameCalculator
         var notScored = Enumerable.Repeat<int?>(null, playerCount).ToImmutableArray();
         var rounds = ImmutableArray.CreateBuilder<RoundSummary>(game.Rounds.Length);
         var closedCount = 0;
+        var scoredCount = 0;
         int? firstOpen = null;
 
         for (var index = 0; index < game.Rounds.Length; index++)
@@ -35,6 +40,14 @@ public static class GameCalculator
             }
 
             closedCount++;
+            if (index == draftRoundIndex &&
+                round.Entries.Any(entry => entry.Bid is null || entry.Tricks is null))
+            {
+                rounds.Add(new RoundSummary(notScored, notScored, errors));
+                continue;
+            }
+
+            scoredCount++;
             var scores = new int?[playerCount];
             var cumulative = new int?[playerCount];
             for (var player = 0; player < playerCount; player++)
@@ -62,7 +75,7 @@ public static class GameCalculator
             closedCount,
             rounds.MoveToImmutable(),
             [.. totals],
-            closedCount > 0 ? Placement.Places(totals) : null);
+            scoredCount > 0 ? Placement.Places(totals) : null);
     }
 
     /// <summary>

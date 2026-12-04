@@ -130,6 +130,8 @@ public sealed class GameSession
     public RowEdit? Edit { get; }            // строка на правке и её черновик
     public bool CanUndo { get; }
     public bool CanRedo { get; }
+    public bool CanFinishEarly { get; }
+    public bool CanResume { get; }
 
     public event EventHandler<GameChangedEventArgs>? Changed;
 
@@ -137,6 +139,7 @@ public sealed class GameSession
     public InputResult SetTricks(int round, int player, int? value);
     public InputResult ToggleDark(int round, int player);
 
+    public bool CanBeginEdit(int round);
     public InputResult BeginEdit(int round);
     public InputResult ApplyEdit();
     public void CancelEdit();
@@ -161,7 +164,9 @@ public sealed class GameSession
 
 **Закрытие раздачи.** Если после `SetTricks` все взятки введены и проверки пройдены, тот же шаг ставит `Closed = true`. Ввод последней взятки и закрытие — одно действие, поэтому его отмена заново открывает раздачу, как требует [§8](score-table.md#8-отмена-и-повтор).
 
-**Правка.** `BeginEdit` копирует раздачу в черновик `RowEdit`. `SetBid`/`SetTricks`/`ToggleDark` для этой строки меняют черновик и не трогают `Game` и историю. `ApplyEdit` проверяет черновик целиком (`Σ заказов ≠ K`, `Σ взяток = K`) и коммитит его одним действием. Пока строка на правке, `Undo`/`Redo` и досрочное завершение недоступны (см. [open-questions](open-questions.md#согласованные-правила-поведения), п. 19).
+**Правка.** `BeginEdit` создаёт черновик `RowEdit`. `SetBid`/`SetTricks`/`ToggleDark` меняют черновик. `ApplyEdit` проверяет, что все заказы и взятки заполнены, `Σ заказов ≠ K` и `Σ взяток = K`, затем сохраняет раздачу одним действием истории. Пока строка на правке, `Undo`/`Redo`, досрочное завершение и возобновление недоступны (см. [open-questions](open-questions.md#согласованные-правила-поведения), п. 19).
+
+`TableStateBuilder` берёт заказы, взятки и отметки из `session.Edit.Draft` для `session.Edit.RoundIndex`, для остальных строк использует `session.Game.Rounds`. Очки, накопленный счёт, места и ошибки берутся из `session.Summary` с учётом черновика. Пока в черновике есть пустые ячейки, строка временно исключена из подсчёта очков, но остаётся закрытой. Для сохранения используется `session.Game`, правка попадает в него при применении.
 
 **Отмена и повтор.** `UndoHistory` — два стека снимков `Game`. Новое действие очищает стек повтора. Снимки неизменяемы, поэтому копирование не нужно. Глубина ограничена (500 шагов) — с запасом на целую партию.
 

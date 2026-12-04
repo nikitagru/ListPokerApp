@@ -4,8 +4,8 @@ using ListPoker.Core.Model;
 namespace ListPoker.Core.Calculation;
 
 /// <summary>Вычисляемое по раздаче: очки, накопленный счёт, ошибки строки.</summary>
-/// <param name="Scores">Очки каждого игрока за раздачу; <c>null</c> у незакрытой раздачи.</param>
-/// <param name="Cumulative">Накопленный счёт после этой раздачи; <c>null</c> у незакрытой.</param>
+/// <param name="Scores">Очки каждого игрока за раздачу. Значения <c>null</c> у незакрытой раздачи и неполного черновика.</param>
+/// <param name="Cumulative">Накопленный счёт после этой раздачи. Значения <c>null</c> в строке без очков.</param>
 /// <param name="Errors">Ошибки строки (может быть и две сразу).</param>
 /// <remarks>Равенство массивов — ссылочное: сводки сравниваются поэлементно.</remarks>
 public sealed record RoundSummary(
@@ -17,7 +17,7 @@ public sealed record RoundSummary(
 /// <param name="ActiveRoundIndex">Первая незакрытая раздача; <c>null</c> в завершённой игре (в том числе досрочно).</param>
 /// <param name="Rounds">Сводка по каждой раздаче, в порядке <see cref="Game.Rounds"/>.</param>
 /// <param name="TotalScores">Счёт игроков по закрытым раздачам.</param>
-/// <param name="Places">Места с ничьими (1, 1, 3); <c>null</c>, пока нет ни одной закрытой раздачи.</param>
+/// <param name="Places">Места с ничьими (1, 1, 3). Значение <c>null</c>, пока нет ни одной раздачи с очками.</param>
 /// <remarks>Равенство массивов — ссылочное: сводки сравниваются поэлементно.</remarks>
 public sealed record GameSummary(
     GameStatus Status,
