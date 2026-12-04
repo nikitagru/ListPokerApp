@@ -1,0 +1,360 @@
+{
+  "formatVersion": 1,
+  "id": "6da97757-c8da-4a14-9f35-0111f3352c50",
+  "createdAt": "2026-10-12T19:40:00+05:00",
+  "finishedAt": null,
+  "finishedEarly": false,
+  "players": [
+    {
+      "name": "Анна",
+      "playerId": "c3b92916-cdb1-4878-bebb-230d46f42001"
+    },
+    {
+      "name": "Борис",
+      "playerId": "c3b92916-cdb1-4878-bebb-230d46f42002"
+    },
+    {
+      "name": "Вика",
+      "playerId": "c3b92916-cdb1-4878-bebb-230d46f42003"
+    }
+  ],
+  "firstDealerIndex": 0,
+  "rounds": [
+    {
+      "number": 1,
+      "cards": 1,
+      "stage": "Ascent",
+      "dealerIndex": 0,
+      "entries": [
+        {"bid": 0, "tricks": 0, "dark": false},
+        {"bid": 0, "tricks": 1, "dark": false},
+        {"bid": 0, "tricks": 0, "dark": false}
+      ],
+      "closed": true
+    },
+    {
+      "number": 2,
+      "cards": 2,
+      "stage": "Ascent",
+      "dealerIndex": 1,
+      "entries": [
+        {"bid": 1, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false}
+      ],
+      "closed": false
+    },
+    {
+      "number": 3,
+      "cards": 3,
+      "stage": "Ascent",
+      "dealerIndex": 2,
+      "entries": [
+        {"bid": null, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false}
+      ],
+      "closed": false
+    },
+    {
+      "number": 4,
+      "cards": 4,
+      "stage": "Ascent",
+      "dealerIndex": 0,
+      "entries": [
+        {"bid": null, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false}
+      ],
+      "closed": false
+    },
+    {
+      "number": 5,
+      "cards": 5,
+      "stage": "Ascent",
+      "dealerIndex": 1,
+      "entries": [
+        {"bid": null, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false}
+      ],
+      "closed": false
+    },
+    {
+      "number": 6,
+      "cards": 6,
+      "stage": "Ascent",
+      "dealerIndex": 2,
+      "entries": [
+        {"bid": null, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false}
+      ],
+      "closed": false
+    },
+    {
+      "number": 7,
+      "cards": 7,
+      "stage": "Ascent",
+      "dealerIndex": 0,
+      "entries": [
+        {"bid": null, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false}
+      ],
+      "closed": false
+    },
+    {
+      "number": 8,
+      "cards": 8,
+      "stage": "Ascent",
+      "dealerIndex": 1,
+      "entries": [
+        {"bid": null, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false}
+      ],
+      "closed": false
+    },
+    {
+      "number": 9,
+      "cards": 9,
+      "stage": "Ascent",
+      "dealerIndex": 2,
+      "entries": [
+        {"bid": null, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false}
+      ],
+      "closed": false
+    },
+    {
+      "number": 10,
+      "cards": 10,
+      "stage": "Ascent",
+      "dealerIndex": 0,
+      "entries": [
+        {"bid": null, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false}
+      ],
+      "closed": false
+    },
+    {
+      "number": 11,
+      "cards": 11,
+      "stage": "Ascent",
+      "dealerIndex": 1,
+      "entries": [
+        {"bid": null, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false}
+      ],
+      "closed": false
+    },
+    {
+      "number": 12,
+      "cards": 12,
+      "stage": "Plateau",
+      "dealerIndex": 2,
+      "entries": [
+        {"bid": null, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false}
+      ],
+      "closed": false
+    },
+    {
+      "number": 13,
+      "cards": 12,
+      "stage": "Plateau",
+      "dealerIndex": 0,
+      "entries": [
+        {"bid": null, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false}
+      ],
+      "closed": false
+    },
+    {
+      "number": 14,
+      "cards": 12,
+      "stage": "Plateau",
+      "dealerIndex": 1,
+      "entries": [
+        {"bid": null, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false}
+      ],
+      "closed": false
+    },
+    {
+      "number": 15,
+      "cards": 11,
+      "stage": "Descent",
+      "dealerIndex": 2,
+      "entries": [
+        {"bid": null, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false}
+      ],
+      "closed": false
+    },
+    {
+      "number": 16,
+      "cards": 10,
+      "stage": "Descent",
+      "dealerIndex": 0,
+      "entries": [
+        {"bid": null, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false}
+      ],
+      "closed": false
+    },
+    {
+      "number": 17,
+      "cards": 9,
+      "stage": "Descent",
+      "dealerIndex": 1,
+      "entries": [
+        {"bid": null, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false}
+      ],
+      "closed": false
+    },
+    {
+      "number": 18,
+      "cards": 8,
+      "stage": "Descent",
+      "dealerIndex": 2,
+      "entries": [
+        {"bid": null, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false}
+      ],
+      "closed": false
+    },
+    {
+      "number": 19,
+      "cards": 7,
+      "stage": "Descent",
+      "dealerIndex": 0,
+      "entries": [
+        {"bid": null, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false}
+      ],
+      "closed": false
+    },
+    {
+      "number": 20,
+      "cards": 6,
+      "stage": "Descent",
+      "dealerIndex": 1,
+      "entries": [
+        {"bid": null, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false}
+      ],
+      "closed": false
+    },
+    {
+      "number": 21,
+      "cards": 5,
+      "stage": "Descent",
+      "dealerIndex": 2,
+      "entries": [
+        {"bid": null, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false}
+      ],
+      "closed": false
+    },
+    {
+      "number": 22,
+      "cards": 4,
+      "stage": "Descent",
+      "dealerIndex": 0,
+      "entries": [
+        {"bid": null, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false}
+      ],
+      "closed": false
+    },
+    {
+      "number": 23,
+      "cards": 3,
+      "stage": "Descent",
+      "dealerIndex": 1,
+      "entries": [
+        {"bid": null, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false}
+      ],
+      "closed": false
+    },
+    {
+      "number": 24,
+      "cards": 2,
+      "stage": "Descent",
+      "dealerIndex": 2,
+      "entries": [
+        {"bid": null, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false}
+      ],
+      "closed": false
+    },
+    {
+      "number": 25,
+      "cards": 1,
+      "stage": "Descent",
+      "dealerIndex": 0,
+      "entries": [
+        {"bid": null, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false},
+        {"bid": null, "tricks": null, "dark": false}
+      ],
+      "closed": false
+    },
+    {
+      "number": 26,
+      "cards": 12,
+      "stage": "FinalPlateau",
+      "dealerIndex": 1,
+      "entries": [
+        {"bid": null, "tricks": null, "dark": true},
+        {"bid": null, "tricks": null, "dark": true},
+        {"bid": null, "tricks": null, "dark": true}
+      ],
+      "closed": false
+    },
+    {
+      "number": 27,
+      "cards": 12,
+      "stage": "FinalPlateau",
+      "dealerIndex": 2,
+      "entries": [
+        {"bid": null, "tricks": null, "dark": true},
+        {"bid": null, "tricks": null, "dark": true},
+        {"bid": null, "tricks": null, "dark": true}
+      ],
+      "closed": false
+    },
+    {
+      "number": 28,
+      "cards": 12,
+      "stage": "FinalPlateau",
+      "dealerIndex": 0,
+      "entries": [
+        {"bid": null, "tricks": null, "dark": true},
+        {"bid": null, "tricks": null, "dark": true},
+        {"bid": null, "tricks": null, "dark": true}
+      ],
+      "closed": false
+    }
+  ]
+}
