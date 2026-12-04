@@ -65,9 +65,7 @@ public static class GameCalculator
             rounds.Add(new RoundSummary([.. scores], [.. cumulative], errors));
         }
 
-        var status = game.FinishedEarly ? GameStatus.FinishedEarly
-            : game.Rounds.Length > 0 && game.Rounds[^1].Closed ? GameStatus.Finished
-            : GameStatus.InProgress;
+        var status = Status(game);
 
         return new GameSummary(
             status,
@@ -77,6 +75,10 @@ public static class GameCalculator
             [.. totals],
             scoredCount > 0 ? Placement.Places(totals) : null);
     }
+
+    internal static GameStatus Status(Game game) => game.FinishedEarly ? GameStatus.FinishedEarly
+        : game.Rounds.Length > 0 && game.Rounds[^1].Closed ? GameStatus.Finished
+        : GameStatus.InProgress;
 
     /// <summary>
     /// Ошибки строки: все заказы введены и их сумма равна K; все взятки введены и их сумма не равна K.
