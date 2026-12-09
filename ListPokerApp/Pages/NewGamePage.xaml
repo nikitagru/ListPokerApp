@@ -1,13 +1,122 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:model="clr-namespace:ListPoker.Core.Model;assembly=ListPoker.Core"
              xmlns:vm="clr-namespace:ListPokerApp.ViewModels"
              x:Class="ListPokerApp.Pages.NewGamePage"
              x:DataType="vm:NewGameViewModel"
              Title="Новая игра">
-    <VerticalStackLayout Padding="24" Spacing="12">
-        <Label Text="Новая игра" FontSize="24" />
-        <Button Text="Начать" Command="{Binding StartCommand}" HorizontalOptions="Start" />
-        <Button Text="Отмена" Command="{Binding CancelCommand}" HorizontalOptions="Start" />
-    </VerticalStackLayout>
+    <ContentPage.Resources>
+        <Style x:Key="SeatHeader" TargetType="Label">
+            <Setter Property="FontFamily" Value="OpenSansSemibold" />
+            <Setter Property="TextColor" Value="{StaticResource Gray600}" />
+            <Setter Property="VerticalOptions" Value="Center" />
+        </Style>
+        <Style x:Key="SeatButton" TargetType="Button">
+            <Setter Property="WidthRequest" Value="44" />
+            <Setter Property="HeightRequest" Value="44" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="BackgroundColor" Value="{StaticResource White}" />
+            <Setter Property="TextColor" Value="{StaticResource Gray900}" />
+            <Setter Property="BorderColor" Value="{StaticResource Gray200}" />
+            <Setter Property="BorderWidth" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+        </Style>
+    </ContentPage.Resources>
+
+    <Grid Padding="24" RowDefinitions="Auto,*,Auto" RowSpacing="16">
+        <VerticalStackLayout Spacing="6">
+            <Label Text="Новая игра" FontSize="24" SemanticProperties.HeadingLevel="Level1" />
+            <Label Text="Укажите игроков в порядке рассадки по часовой стрелке."
+                   TextColor="{StaticResource Gray600}" />
+        </VerticalStackLayout>
+
+        <ScrollView Grid.Row="1" IsEnabled="{Binding CanEdit}">
+            <VerticalStackLayout Spacing="8" MaximumWidthRequest="880" HorizontalOptions="Fill">
+                <Grid ColumnDefinitions="52,*,150,148" ColumnSpacing="10" Padding="0,4">
+                    <Label Text="Место" HorizontalTextAlignment="Center" Style="{StaticResource SeatHeader}" />
+                    <Label Grid.Column="1" Text="Имя игрока" Style="{StaticResource SeatHeader}" />
+                    <Label Grid.Column="2" Text="Первый раздающий" HorizontalTextAlignment="Center"
+                           Style="{StaticResource SeatHeader}" />
+                    <Label Grid.Column="3" Text="Управление местом" Style="{StaticResource SeatHeader}" />
+                </Grid>
+
+                <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding Seats}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:NewGameSeatViewModel">
+                            <Grid ColumnDefinitions="52,*,150,148" RowDefinitions="Auto,Auto" ColumnSpacing="10">
+                                <Label Text="{Binding Number}" HorizontalTextAlignment="Center" VerticalOptions="Center" />
+                                <Grid Grid.Column="1" ColumnDefinitions="*,44" ColumnSpacing="8">
+                                    <Entry Text="{Binding Name}" Placeholder="Имя или поиск по списку" AutomationId="SeatName"
+                                           IsSpellCheckEnabled="False" IsTextPredictionEnabled="False"
+                                           SemanticProperties.Description="{Binding Number, StringFormat='Имя игрока на месте {0}'}"
+                                           Focused="OnNameFocused" Loaded="OnNameLoaded" HandlerChanged="OnNameHandlerChanged"
+                                           Completed="OnNameCompleted" />
+                                    <Button Grid.Column="1" Text="▾" Style="{StaticResource SeatButton}"
+                                            SemanticProperties.Description="Постоянные игроки"
+                                            Command="{Binding ToggleSuggestionsCommand, Source={RelativeSource AncestorType={x:Type vm:NewGameViewModel}}, x:DataType=vm:NewGameViewModel}"
+                                            CommandParameter="{Binding .}" />
+                                </Grid>
+
+                                <RadioButton Grid.Column="2" GroupName="FirstDealer" HorizontalOptions="Center"
+                                             AutomationId="FirstDealer" IsEnabled="{Binding HasName}"
+                                             SemanticProperties.Description="{Binding Number, StringFormat='Первый раздающий, место {0}'}"
+                                             IsChecked="{Binding IsDealer, Mode=OneWay}" CheckedChanged="OnDealerChecked" />
+
+                                <HorizontalStackLayout Grid.Column="3" Spacing="6">
+                                    <Button Text="▲" AutomationId="MoveSeatUp" Style="{StaticResource SeatButton}" IsEnabled="{Binding CanMoveUp}"
+                                            SemanticProperties.Description="Поднять место"
+                                            Command="{Binding MoveSeatUpCommand, Source={RelativeSource AncestorType={x:Type vm:NewGameViewModel}}, x:DataType=vm:NewGameViewModel}"
+                                            CommandParameter="{Binding .}" />
+                                    <Button Text="▼" AutomationId="MoveSeatDown" Style="{StaticResource SeatButton}" IsEnabled="{Binding CanMoveDown}"
+                                            SemanticProperties.Description="Опустить место"
+                                            Command="{Binding MoveSeatDownCommand, Source={RelativeSource AncestorType={x:Type vm:NewGameViewModel}}, x:DataType=vm:NewGameViewModel}"
+                                            CommandParameter="{Binding .}" />
+                                    <Button Text="×" AutomationId="RemoveSeat" Style="{StaticResource SeatButton}" IsEnabled="{Binding CanRemove}"
+                                            SemanticProperties.Description="Удалить место"
+                                            Command="{Binding RemoveSeatCommand, Source={RelativeSource AncestorType={x:Type vm:NewGameViewModel}}, x:DataType=vm:NewGameViewModel}"
+                                            CommandParameter="{Binding .}" />
+                                </HorizontalStackLayout>
+
+                                <VerticalStackLayout Grid.Row="1" Grid.Column="1" Spacing="4">
+                                    <Border IsVisible="{Binding HasSuggestions}" Margin="0,4,52,0"
+                                            Stroke="{StaticResource Gray200}" BackgroundColor="{StaticResource White}">
+                                        <CollectionView ItemsSource="{Binding Suggestions}" HeightRequest="{Binding SuggestionsHeight}"
+                                                        SelectionMode="Single" SelectionChanged="OnSuggestionSelected"
+                                                        BackgroundColor="{StaticResource White}" AutomationId="PlayerSuggestions">
+                                            <CollectionView.ItemTemplate>
+                                                <DataTemplate x:DataType="model:Player">
+                                                    <Label Text="{Binding Name}" Padding="12,0" HeightRequest="40" VerticalTextAlignment="Center" />
+                                                </DataTemplate>
+                                            </CollectionView.ItemTemplate>
+                                        </CollectionView>
+                                    </Border>
+                                    <Label Text="{Binding Error}" IsVisible="{Binding HasError}" TextColor="{StaticResource NoticeText}"
+                                           AutomationId="SeatError" />
+                                </VerticalStackLayout>
+                            </Grid>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+
+                <Button Text="Добавить место" Command="{Binding AddSeatCommand}" IsEnabled="{Binding CanAddSeat}"
+                        HorizontalOptions="Start" AutomationId="AddSeat" />
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <VerticalStackLayout Grid.Row="2" Spacing="8">
+            <Label Text="{Binding Summary}" FontFamily="OpenSansSemibold" AutomationId="NewGameSummary" />
+            <Label Text="{Binding DealerMessage}" IsVisible="{Binding HasDealerMessage}" TextColor="{StaticResource Gray600}" />
+            <Border Style="{StaticResource StartupNotice}" IsVisible="{Binding HasSaveError}" HorizontalOptions="Start">
+                <Label Text="{Binding SaveError}" TextColor="{StaticResource NoticeText}" AutomationId="NewGameSaveError" />
+            </Border>
+            <HorizontalStackLayout Spacing="8">
+                <Button Text="Начать" Command="{Binding StartCommand}" AutomationId="StartNewGame" />
+                <Button Text="Отмена" Command="{Binding CancelCommand}" AutomationId="CancelNewGame"
+                        BackgroundColor="{StaticResource White}" TextColor="{StaticResource Gray900}"
+                        BorderColor="{StaticResource Gray200}" BorderWidth="1" />
+                <ActivityIndicator IsVisible="{Binding IsSaving}" IsRunning="{Binding IsSaving}" WidthRequest="24" />
+            </HorizontalStackLayout>
+        </VerticalStackLayout>
+    </Grid>
 </ContentPage>

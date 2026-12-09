@@ -17,7 +17,6 @@ public sealed class PlayerDirectory(IPlayerStore store)
     private const string DuplicateName = "Игрок с таким именем уже есть";
     private const string UnknownPlayer = "Игрок не найден";
     private static readonly string InvalidName = $"Имя должно содержать от 1 до {Player.MaxNameLength} символов";
-    private static readonly StringComparer NameComparer = StringComparer.OrdinalIgnoreCase;
     private readonly SemaphoreSlim gate = new(1, 1);
 
     public ImmutableArray<Player> Players { get; private set; } = [];
@@ -48,18 +47,18 @@ public sealed class PlayerDirectory(IPlayerStore store)
     public Player? FindByName(string? name)
     {
         var trimmed = name?.Trim();
-        return Players.FirstOrDefault(player => NameComparer.Equals(player.Name, trimmed));
+        return Players.FirstOrDefault(player => PlayerNames.Comparer.Equals(player.Name, trimmed));
     }
 
     public Task<PlayerDirectoryResult<Player>> Add(string? name, CancellationToken ct = default) =>
         ChangeAsync(players =>
         {
-            if (!TryNormalizeName(name, out var trimmed))
+            if (!PlayerNames.TryNormalize(name, out var trimmed))
             {
                 return PlayerDirectoryResult<Player>.Reject(InvalidName);
             }
 
-            if (players.Any(player => NameComparer.Equals(player.Name, trimmed)))
+            if (players.Any(player => PlayerNames.Comparer.Equals(player.Name, trimmed)))
             {
                 return PlayerDirectoryResult<Player>.Reject(DuplicateName);
             }
@@ -78,12 +77,12 @@ public sealed class PlayerDirectory(IPlayerStore store)
                 return PlayerDirectoryResult<Player>.Reject(UnknownPlayer);
             }
 
-            if (!TryNormalizeName(name, out var trimmed))
+            if (!PlayerNames.TryNormalize(name, out var trimmed))
             {
                 return PlayerDirectoryResult<Player>.Reject(InvalidName);
             }
 
-            if (players.Any(player => player.Id != id && NameComparer.Equals(player.Name, trimmed)))
+            if (players.Any(player => player.Id != id && PlayerNames.Comparer.Equals(player.Name, trimmed)))
             {
                 return PlayerDirectoryResult<Player>.Reject(DuplicateName);
             }
@@ -115,11 +114,11 @@ public sealed class PlayerDirectory(IPlayerStore store)
         var requested = names.ToArray();
         return ChangeAsync(players =>
         {
-            var seen = new HashSet<string>(NameComparer);
+            var seen = new HashSet<string>(PlayerNames.Comparer);
             var seats = ImmutableArray.CreateBuilder<GamePlayer>(requested.Length);
             foreach (var name in requested)
             {
-                if (!TryNormalizeName(name, out var trimmed))
+                if (!PlayerNames.TryNormalize(name, out var trimmed))
                 {
                     return PlayerDirectoryResult<ImmutableArray<GamePlayer>>.Reject(InvalidName);
                 }
@@ -129,7 +128,7 @@ public sealed class PlayerDirectory(IPlayerStore store)
                     return PlayerDirectoryResult<ImmutableArray<GamePlayer>>.Reject("Имена в одной игре не должны повторяться");
                 }
 
-                var player = players.FirstOrDefault(candidate => NameComparer.Equals(candidate.Name, trimmed));
+                var player = players.FirstOrDefault(candidate => PlayerNames.Comparer.Equals(candidate.Name, trimmed));
                 if (player is null)
                 {
                     player = new Player(Guid.NewGuid(), trimmed);
@@ -168,12 +167,6 @@ public sealed class PlayerDirectory(IPlayerStore store)
 
         PlayersChanged?.Invoke(this, EventArgs.Empty);
         return result;
-    }
-
-    private static bool TryNormalizeName(string? name, out string trimmed)
-    {
-        trimmed = name?.Trim() ?? string.Empty;
-        return trimmed.Length is >= 1 and <= Player.MaxNameLength;
     }
 
     private static int IndexOf(ImmutableArray<Player>.Builder players, Guid id)
