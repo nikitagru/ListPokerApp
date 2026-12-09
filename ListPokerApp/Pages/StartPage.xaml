@@ -1,24 +1,82 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:games="clr-namespace:ListPoker.Core.Services;assembly=ListPoker.Core"
              xmlns:vm="clr-namespace:ListPokerApp.ViewModels"
              x:Class="ListPokerApp.Pages.StartPage"
              x:DataType="vm:StartViewModel"
              Title="Расписной покер">
-    <VerticalStackLayout x:Name="Root" Padding="24" Spacing="12">
-        <Label Text="Расписной покер" FontSize="24" />
-        <HorizontalStackLayout Spacing="8" IsVisible="{Binding IsLoading}" AutomationId="StartupProgress">
-            <ActivityIndicator IsRunning="{Binding IsLoading}" WidthRequest="20" HeightRequest="20" />
-            <Label Text="Загрузка данных…" VerticalOptions="Center" />
-        </HorizontalStackLayout>
-        <Border Style="{StaticResource StartupNotice}" IsVisible="{Binding HasLoadMessage}" HorizontalOptions="Start">
-            <Label Text="{Binding LoadMessage}" TextColor="{StaticResource NoticeText}" AutomationId="StartupMessage" />
-        </Border>
-        <Button Text="Повторить загрузку" Command="{Binding LoadCommand}" IsVisible="{Binding CanRetry}"
-                HorizontalOptions="Start" AutomationId="RetryStartup" />
-        <Button Text="Новая игра" Command="{Binding NewGameCommand}" IsEnabled="{Binding IsReady}" HorizontalOptions="Start" />
-        <Button Text="Игроки" Command="{Binding PlayersCommand}" IsEnabled="{Binding IsReady}" HorizontalOptions="Start" />
-        <Button Text="Открыть игру (временно)" Command="{Binding OpenGameCommand}"
-                IsEnabled="{Binding IsReady}" HorizontalOptions="Start" />
-    </VerticalStackLayout>
+    <ContentPage.Resources>
+        <Style x:Key="GameColumnHeader" TargetType="Label">
+            <Setter Property="FontFamily" Value="OpenSansSemibold" />
+            <Setter Property="TextColor" Value="{StaticResource Gray600}" />
+            <Setter Property="VerticalOptions" Value="Center" />
+        </Style>
+    </ContentPage.Resources>
+
+    <Grid Padding="24" RowDefinitions="Auto,*" RowSpacing="16">
+        <VerticalStackLayout Spacing="12">
+            <Label Text="Расписной покер" FontSize="24" SemanticProperties.HeadingLevel="Level1" />
+            <HorizontalStackLayout x:Name="Actions" Spacing="8" IsEnabled="{Binding IsReady}">
+                <Button Text="Новая игра" Command="{Binding NewGameCommand}" AutomationId="NewGame" />
+                <Button Text="Продолжить" Command="{Binding ContinueCommand}" IsVisible="{Binding HasUnfinishedGame}"
+                        AutomationId="ContinueGame" />
+                <Button Text="Игроки" Command="{Binding PlayersCommand}" AutomationId="Players" />
+            </HorizontalStackLayout>
+            <HorizontalStackLayout Spacing="8" IsVisible="{Binding IsLoading}" AutomationId="StartupProgress">
+                <ActivityIndicator IsRunning="{Binding IsLoading}" WidthRequest="20" HeightRequest="20" />
+                <Label Text="Загрузка данных…" VerticalOptions="Center" />
+            </HorizontalStackLayout>
+            <Border Style="{StaticResource StartupNotice}" IsVisible="{Binding HasLoadMessage}" HorizontalOptions="Start">
+                <Label Text="{Binding LoadMessage}" TextColor="{StaticResource NoticeText}" AutomationId="StartupMessage" />
+            </Border>
+            <Button Text="Повторить загрузку" Command="{Binding LoadCommand}" IsVisible="{Binding CanRetry}"
+                    HorizontalOptions="Start" AutomationId="RetryStartup" />
+        </VerticalStackLayout>
+
+        <Grid Grid.Row="1" RowDefinitions="Auto,*" IsVisible="{Binding IsReady}">
+            <Grid ColumnDefinitions="146,1.3*,186,*,98" ColumnSpacing="12" Padding="12,8"
+                  IsVisible="{Binding HasGames}" BackgroundColor="{StaticResource DisabledSurface}">
+                <Label Text="Дата начала" Style="{StaticResource GameColumnHeader}" />
+                <Label Grid.Column="1" Text="Игроки" Style="{StaticResource GameColumnHeader}" />
+                <Label Grid.Column="2" Text="Состояние" Style="{StaticResource GameColumnHeader}" />
+                <Label Grid.Column="3" Text="Результат" Style="{StaticResource GameColumnHeader}" />
+            </Grid>
+
+            <Label Grid.Row="1" Text="Сыгранных игр пока нет" HorizontalOptions="Center" VerticalOptions="Center"
+                   TextColor="{StaticResource Gray600}" AutomationId="EmptyGames">
+                <Label.Triggers>
+                    <DataTrigger TargetType="Label" Binding="{Binding HasGames}" Value="True">
+                        <Setter Property="IsVisible" Value="False" />
+                    </DataTrigger>
+                </Label.Triggers>
+            </Label>
+
+            <CollectionView x:Name="GamesList" Grid.Row="1" ItemsSource="{Binding Games}"
+                            IsVisible="{Binding HasGames}" SelectionMode="Single" AutomationId="GamesList">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="games:GameListItem">
+                        <Grid ColumnDefinitions="*,98" ColumnSpacing="12" Padding="12,6" MinimumHeightRequest="56">
+                            <Grid ColumnDefinitions="146,1.3*,186,*" ColumnSpacing="12" BackgroundColor="Transparent">
+                                <Grid.GestureRecognizers>
+                                    <TapGestureRecognizer NumberOfTapsRequired="2"
+                                        Command="{Binding OpenCommand, Source={RelativeSource AncestorType={x:Type vm:StartViewModel}}, x:DataType=vm:StartViewModel}"
+                                        CommandParameter="{Binding .}" />
+                                </Grid.GestureRecognizers>
+                                <Label Text="{Binding Date}" VerticalOptions="Center" />
+                                <Label Grid.Column="1" Text="{Binding Players}" VerticalOptions="Center" />
+                                <Label Grid.Column="2" Text="{Binding Status}" VerticalOptions="Center" />
+                                <Label Grid.Column="3" Text="{Binding Result}" VerticalOptions="Center" />
+                            </Grid>
+                            <Button Grid.Column="1" Text="Удалить" VerticalOptions="Center" AutomationId="DeleteGame"
+                                    BackgroundColor="Transparent" TextColor="{StaticResource Gray900}"
+                                    BorderColor="{StaticResource Gray200}" BorderWidth="1"
+                                    Command="{Binding DeleteCommand, Source={RelativeSource AncestorType={x:Type vm:StartViewModel}}, x:DataType=vm:StartViewModel}"
+                                    CommandParameter="{Binding .}" />
+                        </Grid>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </Grid>
+    </Grid>
 </ContentPage>

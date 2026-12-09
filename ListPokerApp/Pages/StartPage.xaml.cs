@@ -4,13 +4,16 @@ namespace ListPokerApp.Pages;
 
 public partial class StartPage : ContentPage
 {
+    private readonly StartViewModel viewModel;
+
     public StartPage(StartViewModel viewModel)
     {
         InitializeComponent();
-        BindingContext = viewModel;
+        BindingContext = this.viewModel = viewModel;
+        InitializeGameListInput();
 #if DEBUG
         // Кнопка прототипа (секция 1) — только в DEBUG, поэтому не в XAML.
-        Root.Add(new Button
+        Actions.Add(new Button
         {
             Text = "Прототип таблицы",
             AutomationId = "OpenPrototype",
@@ -23,10 +26,19 @@ public partial class StartPage : ContentPage
     protected override void OnAppearing()
     {
         base.OnAppearing();
-        if (BindingContext is StartViewModel { IsReady: false, CanRetry: false } viewModel &&
+        viewModel.StartObservingGames();
+        if (viewModel is { IsReady: false, CanRetry: false } &&
             viewModel.LoadCommand.CanExecute(null))
         {
             viewModel.LoadCommand.Execute(null);
         }
     }
+
+    protected override void OnDisappearing()
+    {
+        viewModel.StopObservingGames();
+        base.OnDisappearing();
+    }
+
+    partial void InitializeGameListInput();
 }
