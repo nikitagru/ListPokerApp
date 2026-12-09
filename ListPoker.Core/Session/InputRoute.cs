@@ -19,6 +19,11 @@ public static class InputRoute
     public static CellRef? Previous(Game game, CellRef? current, RowEdit? edit = null) =>
         Navigate(game, current, edit, backwards: true);
 
+    internal static CellKind CurrentPhase(Round round) =>
+        round.Entries.Any(entry => entry.Bid is null) || round.Entries.Sum(entry => entry.Bid) == round.Cards
+            ? CellKind.Bid
+            : CellKind.Tricks;
+
     /// <summary>Номер игрока в полном порядке заказов, начиная с 1.</summary>
     public static int QueueNumber(Round round, int player)
     {
@@ -103,10 +108,7 @@ public static class InputRoute
         }
 
         var round = game.Rounds[roundIndex];
-        var kind = round.Entries.Any(entry => entry.Bid is null) ||
-            round.Entries.Sum(entry => entry.Bid) == round.Cards
-            ? CellKind.Bid
-            : CellKind.Tricks;
+        var kind = CurrentPhase(round);
         var order = Cells(round, roundIndex, kind).ToArray();
         if (backwards)
         {
@@ -115,9 +117,7 @@ public static class InputRoute
 
         var start = current is { } anchor ? Array.IndexOf(order, anchor) + 1 : 0;
         var candidates = order.Skip(start).Concat(order.Take(start));
-        var dealerMustWait = kind == CellKind.Bid && round.Entries
-            .Where((_, player) => player != round.DealerIndex)
-            .Any(entry => entry.Bid is null);
+        var dealerMustWait = kind == CellKind.Bid && BidRules.DealerMustWait(round);
         foreach (var candidate in candidates)
         {
             if (dealerMustWait && candidate.Player == round.DealerIndex)

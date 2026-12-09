@@ -54,6 +54,10 @@ public static class BidRules
     /// <summary>Порядок взяток: по кругу от игрока слева от раздающего, раздающий последний.</summary>
     public static ImmutableArray<int> TrickOrder(Round round) => [.. AroundTable(round)];
 
+    internal static bool DealerMustWait(Round round) => round.Entries
+        .Where((_, player) => player != round.DealerIndex)
+        .Any(entry => entry.Bid is null);
+
     /// <summary>
     /// Запрещённый заказ раздающего: <c>K − Σ заказов остальных</c>, когда все остальные заказы введены
     /// и число лежит в 0…K; иначе <c>null</c> (запрета нет или он ещё не известен).
