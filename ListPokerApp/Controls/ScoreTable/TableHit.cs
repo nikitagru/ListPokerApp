@@ -1,3 +1,5 @@
+using ListPoker.Core.Model;
+
 namespace ListPokerApp.Controls.ScoreTable;
 
 /// <summary>Зона ячейки под указателем.</summary>
@@ -9,6 +11,15 @@ public enum TableHitZone
     DarkMark,
 }
 
-/// <summary>Ячейка тела под указателем.</summary>
-/// <remarks>Форма прототипа (1.2); в секции 6 — <c>CellRef</c> из Core и зоны кнопок ✓/✕ правки.</remarks>
-public readonly record struct TableHit(int Row, int Player, PlayerColumn Column, TableHitZone Zone);
+/// <summary>Ячейка тела под указателем. Для подстолбцов ввода содержит адрес в сессии.</summary>
+public readonly record struct TableHit(int Row, int Player, PlayerColumn Column, TableHitZone Zone)
+{
+    public CellRef? InputCell => Column switch
+    {
+        PlayerColumn.Bid => new(Row, Player, CellKind.Bid),
+        PlayerColumn.Tricks => new(Row, Player, CellKind.Tricks),
+        _ => null,
+    };
+}
+
+public enum EditButton { Apply, Cancel }

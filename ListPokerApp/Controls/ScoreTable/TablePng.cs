@@ -1,4 +1,5 @@
 using Microsoft.Maui.Graphics.Skia;
+using ListPoker.Core.Table;
 
 namespace ListPokerApp.Controls.ScoreTable;
 
@@ -10,11 +11,11 @@ namespace ListPokerApp.Controls.ScoreTable;
 public static class TablePng
 {
     /// <param name="pixelScale">Пикселей на DIP: 2 — чёткий текст при печати и на экранах с высокой плотностью.</param>
-    public static void Write(ITableContent table, Stream stream, float pixelScale = 2)
+    public static void Write(TableState table, Stream stream, float pixelScale = 2)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(pixelScale);
 
-        var layout = new TableLayout(table.PlayerCount, table.RowCount, 100);
+        var layout = new TableLayout(table.Headers.Length, table.Rows.Length, 100, table.EarlyFinishAfterRound);
         var size = layout.TotalSize;
         var width = (int)MathF.Ceiling(size.Width * pixelScale);
         var height = (int)MathF.Ceiling(size.Height * pixelScale);
@@ -34,7 +35,7 @@ public static class TablePng
             canvas.SaveState();
             canvas.Translate(origin.X, origin.Y);
             canvas.ClipRectangle(area);
-            table.Draw(canvas, layout, part, area);
+            TableRenderer.Draw(canvas, table, layout, part, area);
             canvas.RestoreState();
         }
 

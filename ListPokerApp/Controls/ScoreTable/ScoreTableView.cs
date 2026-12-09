@@ -1,4 +1,5 @@
 using ListPoker.Core.Model;
+using ListPoker.Core.Table;
 
 namespace ListPokerApp.Controls.ScoreTable;
 
@@ -12,11 +13,11 @@ namespace ListPokerApp.Controls.ScoreTable;
 /// </remarks>
 public sealed partial class ScoreTableView : ContentView
 {
-    public static readonly BindableProperty TableProperty = BindableProperty.Create(
-        nameof(Table),
-        typeof(ITableContent),
+    public static readonly BindableProperty StateProperty = BindableProperty.Create(
+        nameof(State),
+        typeof(TableState),
         typeof(ScoreTableView),
-        propertyChanged: (view, _, _) => ((ScoreTableView)view).OnTableChanged());
+        propertyChanged: (view, _, _) => ((ScoreTableView)view).OnStateChanged());
 
     /// <summary>Масштаб в процентах, 75–200.</summary>
     public static readonly BindableProperty TableScaleProperty = BindableProperty.Create(
@@ -26,14 +27,6 @@ public sealed partial class ScoreTableView : ContentView
         Settings.DefaultScale,
         coerceValue: (_, value) => Math.Clamp((int)value, Settings.MinScale, Settings.MaxScale),
         propertyChanged: (view, _, _) => ((ScoreTableView)view).OnTableScaleChanged());
-
-    /// <summary>Строка, которая должна оставаться в видимой области: при её смене и после смены масштаба. −1 — нет.</summary>
-    public static readonly BindableProperty ActiveRowProperty = BindableProperty.Create(
-        nameof(ActiveRow),
-        typeof(int),
-        typeof(ScoreTableView),
-        -1,
-        propertyChanged: (view, _, _) => ((ScoreTableView)view).OnActiveRowChanged());
 
     private readonly Grid _grid;
     private readonly ScrollView _scroll;
@@ -48,6 +41,7 @@ public sealed partial class ScoreTableView : ContentView
     private (double X, double Y)? _zoomAnchor;
     private int _scrollRequest;
     private bool _initialScrollDone;
+    private int _trackedRow = -1;
     private TableHit? _pointerHit;
 
     public ScoreTableView()
@@ -78,17 +72,23 @@ public sealed partial class ScoreTableView : ContentView
         _grid.Add(ClipArea(_footer), 1, 2);
         Content = _grid;
 
-        // Щелчки и указатель — только по телу: в нём ячейки, которые можно выбрать.
+        // Координаты относительно полноразмерных частей уже учитывают прокрутку.
         var tap = new TapGestureRecognizer();
-        tap.Tapped += (_, e) => RaiseHit(CellTapped, e.GetPosition(_body));
+        tap.Tapped += (_, e) => OnCellTapped(e.GetPosition(_body));
         var doubleTap = new TapGestureRecognizer { NumberOfTapsRequired = 2 };
-        doubleTap.Tapped += (_, e) => RaiseHit(CellDoubleTapped, e.GetPosition(_body));
+        doubleTap.Tapped += (_, e) =>
+        {
+            if (HitAt(e.GetPosition(_body)) is { Zone: TableHitZone.Cell } hit) CellDoubleTapped?.Invoke(this, hit);
+        };
         var pointer = new PointerGestureRecognizer();
         pointer.PointerMoved += (_, e) => SetPointerHit(HitAt(e.GetPosition(_body)));
         pointer.PointerExited += (_, _) => SetPointerHit(null);
         _body.GestureRecognizers.Add(tap);
         _body.GestureRecognizers.Add(doubleTap);
         _body.GestureRecognizers.Add(pointer);
+        var editTap = new TapGestureRecognizer();
+        editTap.Tapped += (_, e) => OnEditButtonTapped(e.GetPosition(_side));
+        _side.GestureRecognizers.Add(editTap);
 
         // Платформенные элементы частей существуют только между Loaded и Unloaded.
         Loaded += (_, _) => AttachPlatformInput();
@@ -107,13 +107,17 @@ public sealed partial class ScoreTableView : ContentView
 
     public event EventHandler<TableHit>? CellDoubleTapped;
 
+    public event EventHandler<CellRef>? DarkToggleTapped;
+    public event EventHandler<int>? EditApplyTapped;
+    public event EventHandler<int>? EditCancelTapped;
+
     /// <summary>Под указателем другая ячейка тела; <c>null</c> — указатель ушёл с тела.</summary>
     public event EventHandler<TableHit?>? PointerOverCell;
 
-    public ITableContent? Table
+    public TableState? State
     {
-        get => (ITableContent?)GetValue(TableProperty);
-        set => SetValue(TableProperty, value);
+        get => (TableState?)GetValue(StateProperty);
+        set => SetValue(StateProperty, value);
     }
 
     public int TableScale
@@ -122,17 +126,11 @@ public sealed partial class ScoreTableView : ContentView
         set => SetValue(TableScaleProperty, value);
     }
 
-    public int ActiveRow
-    {
-        get => (int)GetValue(ActiveRowProperty);
-        set => SetValue(ActiveRowProperty, value);
-    }
-
     public double ScrollX => _scroll.ScrollX;
 
     public double ScrollY => _scroll.ScrollY;
 
-    /// <summary>Текущая геометрия; <c>null</c>, пока нет <see cref="Table"/>.</summary>
+    /// <summary>Геометрия текущего снимка.</summary>
     public TableLayout? CurrentLayout { get; private set; }
 
     /// <summary>Прокручивает тело так, чтобы строка оказалась в видимой области (с запасом в строку).</summary>
@@ -153,7 +151,7 @@ public sealed partial class ScoreTableView : ContentView
             return null;
         }
 
-        var cell = layout.BodyCell(hit.Row, hit.Player, hit.Column);
+        var cell = layout.CellRect(hit.Row, hit.Player, hit.Column);
         return new Rect(
             layout.SideWidth + cell.X - _scroll.ScrollX,
             layout.HeaderHeight + cell.Y - _scroll.ScrollY,
@@ -183,20 +181,40 @@ public sealed partial class ScoreTableView : ContentView
         return clip;
     }
 
-    private void OnTableChanged()
+    private void OnStateChanged()
     {
-        var hadLayout = CurrentLayout is not null;
-        if (Table is { } table && CurrentLayout is { } layout &&
-            table.PlayerCount == layout.PlayerCount && table.RowCount == layout.RowCount)
+        var previousRow = _trackedRow;
+        _trackedRow = -1;
+        if (State is { } state)
         {
-            InvalidateParts();
-            return;
+            for (var index = 0; index < state.Rows.Length; index++)
+            {
+                if (state.Rows[index].Kind == TableRowKind.Editing)
+                {
+                    _trackedRow = index;
+                    break;
+                }
+                if (state.Rows[index].ShowActiveMarker) _trackedRow = index;
+            }
         }
 
-        RebuildLayout();
-        if (!hadLayout)
+        if (State is { } table && CurrentLayout is { } layout && table.Headers.Length == layout.PlayerCount &&
+            table.Rows.Length == layout.RowCount && table.EarlyFinishAfterRound == layout.EarlyFinishAfterRound)
+        {
+            InvalidateParts();
+        }
+        else
+        {
+            _initialScrollDone = false;
+            RebuildLayout();
+        }
+        if (!_initialScrollDone)
         {
             TryInitialScroll();
+        }
+        else if (previousRow != _trackedRow)
+        {
+            _ = ScrollAfterLayoutAsync();
         }
     }
 
@@ -214,18 +232,23 @@ public sealed partial class ScoreTableView : ContentView
         _ = ScrollAfterLayoutAsync();
     }
 
-    private void OnActiveRowChanged() => _ = ScrollToRowAsync(ActiveRow, animated: true);
-
     private void RebuildLayout()
     {
-        if (Table is not { } table)
+        SetPointerHit(null);
+        if (State is not { } table)
         {
             CurrentLayout = null;
+            _zoomAnchor = null;
+            foreach (var part in _parts)
+            {
+                part.WidthRequest = 0;
+                part.HeightRequest = 0;
+            }
             InvalidateParts();
             return;
         }
 
-        var layout = new TableLayout(table.PlayerCount, table.RowCount, TableScale);
+        var layout = new TableLayout(table.Headers.Length, table.Rows.Length, TableScale, table.EarlyFinishAfterRound);
         CurrentLayout = layout;
 
         _grid.ColumnDefinitions[0].Width = layout.SideWidth;
@@ -251,6 +274,7 @@ public sealed partial class ScoreTableView : ContentView
 
     private void OnScrolled(object? sender, ScrolledEventArgs e)
     {
+        SetPointerHit(null);
         MoveFrozenParts(e.ScrollX, e.ScrollY);
         Scrolled?.Invoke(this, e);
     }
@@ -263,15 +287,32 @@ public sealed partial class ScoreTableView : ContentView
     }
 
     private TableHit? HitAt(Point? position) =>
-        position is { } point && CurrentLayout is { } layout
-            ? layout.HitTest(new PointF((float)point.X, (float)point.Y))
+        position is { } point && CurrentLayout is { } layout && State is { } state
+            ? layout.HitTest(new PointF((float)point.X, (float)point.Y), state)
             : null;
 
-    private void RaiseHit(EventHandler<TableHit>? handler, Point? position)
+    private void OnCellTapped(Point? position)
     {
         if (HitAt(position) is { } hit)
         {
-            handler?.Invoke(this, hit);
+            if (hit.Zone == TableHitZone.DarkMark && hit.InputCell is { } cell)
+            {
+                DarkToggleTapped?.Invoke(this, cell);
+            }
+            else
+            {
+                CellTapped?.Invoke(this, hit);
+            }
+        }
+    }
+
+    private void OnEditButtonTapped(Point? position)
+    {
+        if (position is { } point && CurrentLayout is { } layout && State is { } state &&
+            layout.HitTestEditButton(new PointF((float)point.X, (float)point.Y), state) is { } hit)
+        {
+            var handler = hit.Button == EditButton.Apply ? EditApplyTapped : EditCancelTapped;
+            handler?.Invoke(this, hit.Row);
         }
     }
 
@@ -312,7 +353,7 @@ public sealed partial class ScoreTableView : ContentView
             _zoomAnchor = null;
         }
 
-        await ScrollToClampedAsync(x, KeepRowVisible(ActiveRow, y), animated: false);
+        await ScrollToClampedAsync(x, KeepRowVisible(_trackedRow, y), animated: false);
     }
 
     // Новый размер тела применяется на ближайшем проходе разметки; прокручивать раньше нельзя —
@@ -357,8 +398,9 @@ public sealed partial class ScoreTableView : ContentView
 
         var viewport = _scroll.Height;
         var margin = Math.Clamp((viewport - layout.RowHeight) / 2, 0, layout.RowHeight);
-        var top = layout.RowY(row) - margin;
-        var bottom = layout.RowY(row) + layout.RowHeight + margin;
+        var rect = layout.RowRect(row);
+        var top = rect.Top - margin;
+        var bottom = rect.Bottom + margin;
         if (top < y)
         {
             return top;

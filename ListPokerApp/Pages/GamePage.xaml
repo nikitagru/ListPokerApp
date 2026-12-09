@@ -2,13 +2,17 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:ListPokerApp.ViewModels"
+             xmlns:table="clr-namespace:ListPokerApp.Controls.ScoreTable"
              x:Class="ListPokerApp.Pages.GamePage"
              x:DataType="vm:GameViewModel"
              Title="Таблица игры">
-    <VerticalStackLayout Padding="24" Spacing="12">
-        <Label Text="Таблица игры" FontSize="24" />
-        <Label Text="{Binding GameId, StringFormat='Игра {0}'}" />
-        <Button Text="← Игры" Command="{Binding BackToGamesCommand}" HorizontalOptions="Start" />
-        <Button Text="Игроки" Command="{Binding PlayersCommand}" HorizontalOptions="Start" />
-    </VerticalStackLayout>
+    <Grid Padding="12" RowDefinitions="Auto,*" RowSpacing="8">
+        <HorizontalStackLayout Spacing="8">
+            <Button Text="← Игры" Command="{Binding BackToGamesCommand}" />
+            <Button Text="Игроки" Command="{Binding PlayersCommand}" />
+        </HorizontalStackLayout>
+        <table:ScoreTableView Grid.Row="1" State="{Binding TableState}" TableScale="{Binding Scale}" />
+        <Label Grid.Row="1" Text="Игра не найдена" IsVisible="{Binding IsGameMissing}"
+               HorizontalOptions="Center" VerticalOptions="Center" />
+    </Grid>
 </ContentPage>

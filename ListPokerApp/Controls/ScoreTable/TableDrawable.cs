@@ -5,9 +5,9 @@ internal sealed class TableDrawable(ScoreTableView owner, TablePart part) : IDra
 {
     public void Draw(ICanvas canvas, RectF dirtyRect)
     {
-        if (owner.Table is { } table && owner.CurrentLayout is { } layout)
+        if (owner.State is { } state && owner.CurrentLayout is { } layout)
         {
-            table.Draw(canvas, layout, part, dirtyRect);
+            TableRenderer.Draw(canvas, state, layout, part, dirtyRect);
         }
     }
 }

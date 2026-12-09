@@ -1,4 +1,5 @@
 using ListPoker.Core.Model;
+using ListPoker.Core.Table;
 
 namespace ListPokerApp.Controls.ScoreTable;
 
@@ -15,48 +16,42 @@ public sealed class TableLayout
     /// <summary>Итоговые строки: «Счёт» и «Место».</summary>
     public const int FooterRowCount = 2;
 
-    // Базовые размеры при масштабе 100%, DIP.
-    private static readonly float[] BaseServiceWidths = [32, 32, 88]; // №, K, Сдаёт
-    private static readonly float[] BasePlayerWidths = [40, 36, 44, 52]; // З, В, Оч, Счёт
-    private const float BaseHeaderNameHeight = 28;
-    private const float BaseHeaderColumnsHeight = 24;
-    private const float BaseRowHeight = 28;
-    private const float BaseFooterRowHeight = 28;
-    private const float BaseFontSize = 14;
-    private const float BaseSmallFontSize = 10;
-    private const float BaseCellPadding = 4;
-
     private readonly float[] _serviceX;
     private readonly float[] _serviceWidths;
     private readonly float[] _playerX;
     private readonly float[] _playerWidths;
 
-    public TableLayout(int playerCount, int rowCount, int scalePercent)
+    public TableLayout(int playerCount, int rowCount, int scalePercent, int? earlyFinishAfterRound = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(playerCount);
         ArgumentOutOfRangeException.ThrowIfNegative(rowCount);
         ArgumentOutOfRangeException.ThrowIfLessThan(scalePercent, Settings.MinScale);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(scalePercent, Settings.MaxScale);
+        if (earlyFinishAfterRound < 0 || earlyFinishAfterRound > rowCount)
+        {
+            throw new ArgumentOutOfRangeException(nameof(earlyFinishAfterRound));
+        }
 
         PlayerCount = playerCount;
         RowCount = rowCount;
+        EarlyFinishAfterRound = earlyFinishAfterRound;
         ScalePercent = scalePercent;
         Scale = scalePercent / 100f;
 
-        _serviceWidths = Scaled(BaseServiceWidths);
+        _serviceWidths = Scaled(TableTheme.ServiceWidths);
         _serviceX = Offsets(_serviceWidths);
-        _playerWidths = Scaled(BasePlayerWidths);
+        _playerWidths = Scaled(TableTheme.PlayerWidths);
         _playerX = Offsets(_playerWidths);
 
         SideWidth = _serviceWidths.Sum();
         BlockWidth = _playerWidths.Sum();
-        HeaderNameHeight = BaseHeaderNameHeight * Scale;
-        HeaderColumnsHeight = BaseHeaderColumnsHeight * Scale;
-        RowHeight = BaseRowHeight * Scale;
-        FooterRowHeight = BaseFooterRowHeight * Scale;
-        FontSize = BaseFontSize * Scale;
-        SmallFontSize = BaseSmallFontSize * Scale;
-        CellPadding = BaseCellPadding * Scale;
+        HeaderNameHeight = TableTheme.HeaderNameHeight * Scale;
+        HeaderColumnsHeight = TableTheme.HeaderColumnsHeight * Scale;
+        RowHeight = TableTheme.RowHeight * Scale;
+        FooterRowHeight = TableTheme.FooterRowHeight * Scale;
+        FontSize = TableTheme.FontSize * Scale;
+        SmallFontSize = TableTheme.SmallFontSize * Scale;
+        CellPadding = TableTheme.CellPadding * Scale;
     }
 
     public int PlayerCount { get; }
@@ -95,7 +90,9 @@ public sealed class TableLayout
 
     public float BodyWidth => BlockWidth * PlayerCount;
 
-    public float BodyHeight => RowHeight * RowCount;
+    public int? EarlyFinishAfterRound { get; }
+
+    public float BodyHeight => RowHeight * (RowCount + (EarlyFinishAfterRound.HasValue ? 1 : 0));
 
     /// <summary>Размер всей таблицы — для PNG.</summary>
     public SizeF TotalSize => new(SideWidth + BodyWidth, HeaderHeight + BodyHeight + FooterHeight);
@@ -136,14 +133,18 @@ public sealed class TableLayout
     public float PlayerColumnWidth(PlayerColumn column) => _playerWidths[(int)column];
 
     /// <summary>Верх строки раздачи в координатах служебных столбцов и тела.</summary>
-    public float RowY(int row) => row * RowHeight;
+    // Разделитель досрочного завершения занимает одну полосу высотой в строку.
+    public float RowY(int row) => (row >= EarlyFinishAfterRound ? row + 1 : row) * RowHeight;
 
     /// <summary>Строка раздачи целиком в координатах тела — для прокрутки к ней.</summary>
     public RectF RowRect(int row) => new(0, RowY(row), BodyWidth, RowHeight);
 
     /// <summary>Ячейка игрока в координатах тела.</summary>
-    public RectF BodyCell(int row, int player, PlayerColumn column) =>
+    public RectF CellRect(int row, int player, PlayerColumn column) =>
         new(PlayerColumnX(player, column), RowY(row), PlayerColumnWidth(column), RowHeight);
+
+    public RectF CellRect(CellRef cell) =>
+        CellRect(cell.Round, cell.Player, cell.Kind == CellKind.Bid ? PlayerColumn.Bid : PlayerColumn.Tricks);
 
     /// <summary>Служебная ячейка строки раздачи в координатах служебных столбцов.</summary>
     public RectF SideCell(int row, ServiceColumn column) =>
@@ -170,20 +171,19 @@ public sealed class TableLayout
     /// <summary>Зона значка ● у правого края ячейки «З» в координатах тела — и для отрисовки, и для щелчка.</summary>
     public RectF DarkMarkRect(int row, int player)
     {
-        var bid = BodyCell(row, player, PlayerColumn.Bid);
+        var bid = CellRect(row, player, PlayerColumn.Bid);
         var width = SmallFontSize + CellPadding;
         return new RectF(bid.Right - width, bid.Y, width, bid.Height);
     }
 
     /// <summary>Ячейка тела под точкой в координатах тела; <c>null</c> — точка вне тела.</summary>
-    public TableHit? HitTest(PointF point)
+    public TableHit? HitTest(PointF point, TableState state)
     {
-        if (point.X < 0 || point.Y < 0 || point.X >= BodyWidth || point.Y >= BodyHeight)
+        if (point.X < 0 || point.X >= BodyWidth || RowAt(point.Y) is not { } row)
         {
             return null;
         }
 
-        var row = Math.Min((int)(point.Y / RowHeight), RowCount - 1);
         var player = Math.Min((int)(point.X / BlockWidth), PlayerCount - 1);
         var x = point.X - BlockX(player);
         var column = PlayerColumn.Bid;
@@ -196,26 +196,63 @@ public sealed class TableLayout
             }
         }
 
-        var zone = column == PlayerColumn.Bid && DarkMarkRect(row, player).Contains(point)
+        var zone = column == PlayerColumn.Bid && state.Rows[row].Players[player].Bid.CanToggleDark
+            && DarkMarkRect(row, player).Contains(point)
             ? TableHitZone.DarkMark
             : TableHitZone.Cell;
         return new TableHit(row, player, column, zone);
     }
 
+    /// <summary>Кнопки правки занимают правый край закреплённого столбца «Сдаёт».</summary>
+    public RectF EditButtonRect(int row, EditButton button)
+    {
+        var width = 24 * Scale;
+        return new RectF(SideWidth - (button == EditButton.Apply ? 2 : 1) * width, RowY(row), width, RowHeight);
+    }
+
+    public (int Row, EditButton Button)? HitTestEditButton(PointF point, TableState state)
+    {
+        if (RowAt(point.Y) is not { } row || !state.Rows[row].ShowEditButtons || point.X >= SideWidth)
+        {
+            return null;
+        }
+
+        if (point.X < EditButtonRect(row, EditButton.Apply).Left)
+        {
+            return null;
+        }
+        return (row, point.X < EditButtonRect(row, EditButton.Cancel).Left ? EditButton.Apply : EditButton.Cancel);
+    }
+
+    private int? RowAt(float y)
+    {
+        if (y < 0 || y >= BodyHeight) return null;
+        var slot = (int)(y / RowHeight);
+        return slot == EarlyFinishAfterRound ? null : RowForSlot(slot);
+    }
+
+    private int RowForSlot(int slot) => slot > EarlyFinishAfterRound ? slot - 1 : slot;
+
     /// <summary>Строки раздач, которые пересекают полосу <paramref name="top"/>…<paramref name="bottom"/>.</summary>
     public (int First, int Last) RowsIn(float top, float bottom)
     {
-        if (RowCount == 0 || bottom <= top)
+        if (RowCount == 0 || bottom <= top || bottom <= 0 || top >= BodyHeight)
         {
             return (0, -1);
         }
 
-        var first = Math.Clamp((int)(top / RowHeight), 0, RowCount - 1);
-        var last = Math.Clamp((int)MathF.Ceiling(bottom / RowHeight) - 1, first, RowCount - 1);
+        var first = Math.Max(0, RowForSlot((int)(top / RowHeight)));
+        var lastSlot = (int)MathF.Ceiling(bottom / RowHeight) - 1;
+        var last = Math.Min(lastSlot == EarlyFinishAfterRound ? lastSlot - 1 : RowForSlot(lastSlot), RowCount - 1);
         return (first, last);
     }
 
-    private float[] Scaled(float[] baseSizes) => baseSizes.Select(size => size * Scale).ToArray();
+    private float[] Scaled(ReadOnlySpan<float> baseSizes)
+    {
+        var sizes = baseSizes.ToArray();
+        for (var index = 0; index < sizes.Length; index++) sizes[index] *= Scale;
+        return sizes;
+    }
 
     private static float[] Offsets(float[] sizes)
     {

@@ -1,6 +1,7 @@
 using System.Globalization;
 using ListPoker.Core.Model;
 using ListPoker.Core.Session;
+using ListPoker.Core.Table;
 using ListPokerApp.Controls.ScoreTable;
 using ListPokerApp.Services;
 
@@ -20,7 +21,8 @@ public partial class PrototypePage : ContentPage
     private readonly IPlatformInput _input;
     private readonly IDispatcherTimer _statusTimer;
     private readonly LinkedList<string> _journal = new();
-    private PrototypeTable _table = PrototypeTable.Create(playerCount: 6, activeRow: 14);
+    private int _activeRow = 14;
+    private TableState _table = PrototypeTable.Create(playerCount: 6, activeRow: 14);
     private int _scrolledEvents;
     private bool _statusDirty = true;
     private int _zoomWheel;
@@ -31,14 +33,15 @@ public partial class PrototypePage : ContentPage
         _navigation = navigation;
         _input = input;
 
-        ScoreTable.Table = _table;
-        ScoreTable.ActiveRow = _table.ActiveRow;
+        ScoreTable.State = _table;
         ScoreTable.Scrolled += (_, _) =>
         {
             _scrolledEvents++;
             _statusDirty = true;
         };
         ScoreTable.CellTapped += (_, hit) => Log("Щелчок: " + Describe(hit));
+        ScoreTable.DarkToggleTapped += (_, cell) => Log("Щелчок: " +
+            Describe(new TableHit(cell.Round, cell.Player, PlayerColumn.Bid, TableHitZone.DarkMark)));
         ScoreTable.CellDoubleTapped += (_, hit) => Log("Двойной щелчок: " + Describe(hit));
         ScoreTable.PointerOverCell += (_, hit) => ShowPointer(hit);
 
@@ -83,10 +86,10 @@ public partial class PrototypePage : ContentPage
                 SetScale(100);
                 break;
             case { Ctrl: false, Key: InputKey.Up }:
-                ShowTable(_table.WithActiveRow(_table.ActiveRow - 1));
+                MoveActiveRow(-1);
                 break;
             case { Ctrl: false, Key: InputKey.Down }:
-                ShowTable(_table.WithActiveRow(_table.ActiveRow + 1));
+                MoveActiveRow(1);
                 break;
         }
     }
@@ -128,7 +131,7 @@ public partial class PrototypePage : ContentPage
             _ => "Счёт",
         };
         var mark = hit.Zone == TableHitZone.DarkMark ? " (●)" : string.Empty;
-        return $"строка {hit.Row + 1}, {_table.Players[hit.Player]}, {column}{mark}";
+        return $"строка {hit.Row + 1}, {_table.Headers[hit.Player].Name}, {column}{mark}";
     }
 
     private void Log(string text)
@@ -148,13 +151,13 @@ public partial class PrototypePage : ContentPage
     {
         if (sender is Button { Text: { } text } && int.TryParse(text, CultureInfo.InvariantCulture, out var count))
         {
-            ShowTable(PrototypeTable.Create(count, _table.ActiveRow));
+            ShowTable(count, _activeRow);
         }
     }
 
-    private void OnRowUpClicked(object? sender, EventArgs e) => ShowTable(_table.WithActiveRow(_table.ActiveRow - 1));
+    private void OnRowUpClicked(object? sender, EventArgs e) => MoveActiveRow(-1);
 
-    private void OnRowDownClicked(object? sender, EventArgs e) => ShowTable(_table.WithActiveRow(_table.ActiveRow + 1));
+    private void OnRowDownClicked(object? sender, EventArgs e) => MoveActiveRow(1);
 
     private void OnZoomOutClicked(object? sender, EventArgs e) => SetScale(ScoreTable.TableScale - Settings.ScaleStep);
 
@@ -218,11 +221,14 @@ public partial class PrototypePage : ContentPage
         }
     }
 
-    private void ShowTable(PrototypeTable table)
+    private void MoveActiveRow(int delta) =>
+        ShowTable(_table.Headers.Length, Math.Clamp(_activeRow + delta, 0, _table.Rows.Length - 1));
+
+    private void ShowTable(int playerCount, int activeRow)
     {
-        _table = table;
-        ScoreTable.Table = table;
-        ScoreTable.ActiveRow = table.ActiveRow;
+        _activeRow = activeRow;
+        _table = PrototypeTable.Create(playerCount, activeRow);
+        ScoreTable.State = _table;
         _statusDirty = true;
     }
 
@@ -243,7 +249,7 @@ public partial class PrototypePage : ContentPage
         _statusDirty = false;
         StatusLabel.Text = string.Create(
             CultureInfo.InvariantCulture,
-            $"Игроков {_table.PlayerCount} · строка {_table.ActiveRow + 1} · масштаб {ScoreTable.TableScale}% · " +
+            $"Игроков {_table.Headers.Length} · строка {_activeRow + 1} · масштаб {ScoreTable.TableScale}% · " +
             $"прокрутка X={ScoreTable.ScrollX:0}, Y={ScoreTable.ScrollY:0} · событий Scrolled: {_scrolledEvents}");
     }
 }
