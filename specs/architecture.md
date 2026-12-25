@@ -201,6 +201,10 @@ public sealed class GameSession
 
 `StatisticsCalculator.Calculate(games, players, playerCount?) → IReadOnlyList<PlayerStats>` — показатели из [screens.md §4](screens.md#статистика), по завершённым играм, у досрочно завершённых — только закрытые раздачи. `PlayerGames(...)` — список игр одного игрока для перехода из строки статистики. Ничего не кэширует и не хранит.
 
+Входные данные — снимки `GameLibrary.Games` и `PlayerDirectory.Players`. Для мест и итогового счёта используется готовая сводка из `GameLibraryEntry`. `WinRate` и `BidAccuracy` — доли от 0 до 1 без округления, при отсутствии игр — `null`. `AvailablePlayerCounts(games)` возвращает уникальные размеры партий по возрастанию.
+
+В истории `PlayerGame` дата — `CreatedAt`, порядок такой же, как в библиотеке. Имена соперников взяты из игры в порядке рассадки. В строке `PlayerStats` имя самого игрока берётся из текущего справочника.
+
 ### 4.8. Storage
 
 ```csharp
