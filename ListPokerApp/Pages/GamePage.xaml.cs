@@ -1,5 +1,7 @@
 ﻿using ListPoker.Core.Model;
 using ListPoker.Core.Session;
+using CommunityToolkit.Maui.Extensions;
+using ListPoker.Core.Table;
 using ListPokerApp.Services;
 using ListPokerApp.ViewModels;
 
@@ -11,6 +13,7 @@ public partial class GamePage : ContentPage
     private readonly IPlatformInput input;
     private int wheel;
     private bool visible;
+    private bool showingResults;
 
     public GamePage(GameViewModel viewModel, IPlatformInput input)
     {
@@ -18,6 +21,7 @@ public partial class GamePage : ContentPage
         this.input = input;
         InitializeComponent();
         BindingContext = viewModel;
+        viewModel.GameFinished += OnGameFinished;
         Table.CellTapped += (_, hit) =>
         {
             if (hit.InputCell is { } cell) viewModel.Select(cell);
@@ -36,7 +40,7 @@ public partial class GamePage : ContentPage
         viewModel.Activate();
         input.KeyPressed += OnKeyPressed;
         input.ZoomWheel += OnZoomWheel;
-        input.IsCapturing = true;
+        input.IsCapturing = !showingResults;
     }
 
     protected override void OnDisappearing()
@@ -65,11 +69,31 @@ public partial class GamePage : ContentPage
         input.IsCapturing = false;
         try
         {
-            var choice = await DisplayActionSheetAsync("Игра", "Отмена", null, "Игроки");
+            string[] actions = viewModel.CanFinishEarly ? ["Завершить игру", "Игроки"]
+                : viewModel.CanResume ? ["Продолжить игру", "Игроки"] : ["Игроки"];
+            var choice = await DisplayActionSheetAsync("Игра", "Отмена", null, actions);
+            if (choice == "Завершить игру") await viewModel.FinishEarlyCommand.ExecuteAsync(null);
+            if (choice == "Продолжить игру") viewModel.ResumeCommand.Execute(null);
             if (choice == "Игроки") await viewModel.PlayersCommand.ExecuteAsync(null);
         }
         finally
         {
+            if (visible && !showingResults) input.IsCapturing = true;
+        }
+    }
+
+    private async void OnGameFinished(object? sender, GameResults results)
+    {
+        showingResults = true;
+        input.IsCapturing = false;
+        try
+        {
+            var choice = await this.ShowPopupAsync<bool>(new GameResultsPopup(results));
+            if (choice.Result) await viewModel.BackToGamesCommand.ExecuteAsync(null);
+        }
+        finally
+        {
+            showingResults = false;
             if (visible) input.IsCapturing = true;
         }
     }

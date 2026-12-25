@@ -1,5 +1,6 @@
 ﻿using Microsoft.Extensions.Logging;
 using CommunityToolkit.Mvvm.Input;
+using ListPoker.Core.Calculation;
 using ListPoker.Core.Model;
 using ListPoker.Core.Services;
 using ListPoker.Core.Session;
@@ -9,11 +10,17 @@ using ListPokerApp.Services;
 namespace ListPokerApp.ViewModels;
 
 public sealed partial class GameViewModel(INavigationService navigation, GameLibrary games,
-    GameSaver saver, SettingsService settings, TimeProvider time, ILogger<GameViewModel> logger)
+    GameSaver saver, SettingsService settings, TimeProvider time, IDialogService dialogs, ILogger<GameViewModel> logger)
     : ViewModelBase, IQueryAttributable
 {
     private GameSession? session;
     private TableInput? input;
+    private GameSummary? committedSummary;
+    private GameSummary? highlightFrom;
+    private GameResults? pendingResults;
+    public event EventHandler<GameResults>? GameFinished;
+    public bool CanFinishEarly => session?.CanFinishEarly == true;
+    public bool CanResume => session?.CanResume == true;
     public CellRef? Focus => input?.Focus;
     public NumberEntry? NumberEntry => input?.NumberEntry;
     public TableState? TableState { get; private set; }
@@ -33,6 +40,9 @@ public sealed partial class GameViewModel(INavigationService navigation, GameLib
         session = Guid.TryParse(value?.ToString(), out var id) && games.Get(id) is { } game
             ? new GameSession(game, time) : null;
         input = session is null ? null : new TableInput(session);
+        committedSummary = session?.Summary;
+        highlightFrom = null;
+        pendingResults = null;
         if (session is not null) session.Changed += OnGameChanged;
         Refresh();
     }
@@ -50,18 +60,63 @@ public sealed partial class GameViewModel(INavigationService navigation, GameLib
 
     private void OnGameChanged(object? sender, GameChangedEventArgs e)
     {
-        if (e.IsCommitted) games.Update(e.NewGame);
-        // Снимок строим в конце команды, когда известен новый фокус и результат ввода.
+        highlightFrom = null;
+        if (!e.IsCommitted) return;
+        games.Update(e.NewGame);
+        // PreviousSummary при применении правки уже содержит пересчёт черновика.
+        if (committedSummary is { } before && before.ClosedRoundCount == e.NewSummary.ClosedRoundCount &&
+            Enumerable.Range(0, before.ClosedRoundCount).Any(i => e.PreviousGame.Rounds[i] != e.NewGame.Rounds[i]))
+        {
+            highlightFrom = before;
+            _ = ClearHighlightAsync(before);
+        }
+        committedSummary = e.NewSummary;
+        if (e.StatusChanged && e.NewSummary.Status != GameStatus.InProgress)
+            pendingResults = GameResults.Build(e.NewGame, e.NewSummary);
+    }
+
+    private async Task ClearHighlightAsync(GameSummary before)
+    {
+        await Task.Delay(TimeSpan.FromMilliseconds(1200), time);
+        if (!ReferenceEquals(highlightFrom, before)) return;
+        highlightFrom = null;
+        Refresh();
     }
 
     private void Refresh()
     {
         var pending = NumberEntry?.PendingValue;
-        TableState = session is null ? null : TableStateBuilder.Build(session, Focus, pending, input?.Result);
+        TableState = session is null ? null : TableStateBuilder.Build(session, Focus, pending, input?.Result, highlightFrom);
         HintText = session is null ? "" : HintBuilder.Build(session, Focus, pending, input?.Result);
         OnPropertyChanged(string.Empty);
         UndoCommand.NotifyCanExecuteChanged();
         RedoCommand.NotifyCanExecuteChanged();
+        if (pendingResults is { } results)
+        {
+            pendingResults = null;
+            GameFinished?.Invoke(this, results);
+        }
+    }
+
+    [RelayCommand]
+    private async Task FinishEarly()
+    {
+        if (session is not { CanFinishEarly: true } current) return;
+        var text = GameResults.Confirmation(current.Summary.ClosedRoundCount, current.Game.Rounds.Length);
+        if (!await dialogs.ConfirmAsync("Завершить игру", text, "Завершить", "Отмена") ||
+            session != current || !current.CanFinishEarly) return;
+        current.FinishEarly();
+        input = new TableInput(current);
+        Refresh();
+    }
+
+    [RelayCommand]
+    private void Resume()
+    {
+        if (session is not { CanResume: true }) return;
+        session.Resume();
+        input = new TableInput(session);
+        Refresh();
     }
 
     [RelayCommand(CanExecute = nameof(CanUndo))]
@@ -123,6 +178,11 @@ public sealed partial class GameViewModel(INavigationService navigation, GameLib
     {
         scale = Math.Clamp(scale, Settings.MinScale, Settings.MaxScale);
         if (scale == Scale) return;
+        if (session is { Edit: null, Summary.ActiveRoundIndex: { } active } && Focus?.Round != active)
+        {
+            input = new TableInput(session);
+            Refresh();
+        }
         Scale = scale;
         OnPropertyChanged(nameof(Scale));
         _ = SaveScaleAsync(scale);

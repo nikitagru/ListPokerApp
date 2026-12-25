@@ -69,6 +69,10 @@ public static class TableRenderer
             {
                 Fill(canvas, DealerHeaderBack, new RectF(name.X, 0, name.Width, size.Height));
             }
+            else if (header.IsWinner)
+            {
+                Fill(canvas, LeaderBack, new RectF(name.X, 0, name.Width, size.Height));
+            }
 
             // Резервируем место для «сдаёт» и для широких заглавных букв в имени.
             var suffix = header.IsDealer ? DealerMark : string.Empty;
