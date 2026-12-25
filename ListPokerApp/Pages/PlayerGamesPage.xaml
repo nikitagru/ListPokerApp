@@ -1,14 +1,44 @@
-<?xml version="1.0" encoding="utf-8" ?>
+﻿<?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:ListPokerApp.ViewModels"
              x:Class="ListPokerApp.Pages.PlayerGamesPage"
              x:DataType="vm:PlayerGamesViewModel"
              Title="Игры игрока">
-    <VerticalStackLayout Padding="24" Spacing="12">
-        <Label Text="Игры игрока" FontSize="24" />
-        <Label Text="{Binding PlayerId, StringFormat='Игрок {0}'}" />
-        <Button Text="Открыть партию (временно)" Command="{Binding OpenGameCommand}" HorizontalOptions="Start" />
-        <Button Text="Назад" Command="{Binding BackCommand}" HorizontalOptions="Start" />
-    </VerticalStackLayout>
+    <Grid Padding="18" RowDefinitions="Auto,Auto,*" RowSpacing="8">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16" Margin="0,0,0,8">
+            <Button Text="← Назад" Command="{Binding BackCommand}" />
+            <Label Grid.Column="1" Text="{Binding Title}" FontSize="22" VerticalOptions="Center"
+                   SemanticProperties.HeadingLevel="Level1" />
+            <Label Grid.Column="2" Text="{Binding FilterText}" TextColor="{StaticResource Gray600}" VerticalOptions="Center" />
+        </Grid>
+        <Grid Grid.Row="1" ColumnDefinitions="142,*,70,76,96" Padding="12,10" BackgroundColor="{StaticResource DisabledSurface}">
+            <Label Text="Дата начала" />
+            <Label Grid.Column="1" Text="Соперники" />
+            <Label Grid.Column="2" Text="Место" HorizontalTextAlignment="Center" />
+            <Label Grid.Column="3" Text="Счёт" HorizontalTextAlignment="Center" />
+        </Grid>
+        <CollectionView Grid.Row="2" ItemsSource="{Binding Rows}" SelectionMode="None"
+                        EmptyView="Завершённых игр нет">
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="vm:PlayerGameRow">
+                    <Grid Padding="12,5" ColumnDefinitions="*,96" BackgroundColor="White">
+                        <Grid ColumnDefinitions="142,*,70,76" BackgroundColor="Transparent">
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding OpenGameCommand, Source={RelativeSource AncestorType={x:Type vm:PlayerGamesViewModel}}, x:DataType=vm:PlayerGamesViewModel}"
+                                                      CommandParameter="{Binding .}" />
+                            </Grid.GestureRecognizers>
+                            <Label Text="{Binding Date}" VerticalOptions="Center" />
+                            <Label Grid.Column="1" Text="{Binding Opponents}" VerticalOptions="Center" />
+                            <Label Grid.Column="2" Text="{Binding Place}" VerticalOptions="Center" HorizontalTextAlignment="Center" />
+                            <Label Grid.Column="3" Text="{Binding Score}" VerticalOptions="Center" HorizontalTextAlignment="Center" />
+                        </Grid>
+                        <Button Grid.Column="1" Text="Открыть" VerticalOptions="Center"
+                                Command="{Binding OpenGameCommand, Source={RelativeSource AncestorType={x:Type vm:PlayerGamesViewModel}}, x:DataType=vm:PlayerGamesViewModel}"
+                                CommandParameter="{Binding .}" />
+                    </Grid>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </Grid>
 </ContentPage>

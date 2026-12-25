@@ -5,9 +5,105 @@
              x:Class="ListPokerApp.Pages.PlayersPage"
              x:DataType="vm:PlayersViewModel"
              Title="Игроки">
-    <VerticalStackLayout Padding="24" Spacing="12">
-        <Label Text="Игроки" FontSize="24" />
-        <Button Text="Игры игрока (временно)" Command="{Binding OpenPlayerCommand}" HorizontalOptions="Start" />
-        <Button Text="Назад" Command="{Binding BackCommand}" HorizontalOptions="Start" />
-    </VerticalStackLayout>
+    <Grid Padding="16" RowDefinitions="Auto,Auto,*" RowSpacing="12" IsEnabled="{Binding CanInteract}">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+            <Button Text="← Назад" Command="{Binding BackCommand}" />
+            <Label Grid.Column="1" Text="Игроки" FontSize="24" VerticalOptions="Center" SemanticProperties.HeadingLevel="Level1" />
+            <HorizontalStackLayout Grid.Column="2" Spacing="4" BindableLayout.ItemsSource="{Binding Filters}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="vm:PlayerCountOption">
+                        <Button Text="{Binding Title}" IsEnabled="{Binding Available}" Padding="12,4"
+                                BackgroundColor="White" TextColor="{StaticResource Gray900}"
+                                Command="{Binding FilterCommand, Source={RelativeSource AncestorType={x:Type vm:PlayersViewModel}}, x:DataType=vm:PlayersViewModel}"
+                                CommandParameter="{Binding .}">
+                            <Button.Triggers>
+                                <DataTrigger TargetType="Button" Binding="{Binding Selected}" Value="True">
+                                    <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
+                                    <Setter Property="TextColor" Value="White" />
+                                </DataTrigger>
+                            </Button.Triggers>
+                        </Button>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </HorizontalStackLayout>
+        </Grid>
+        <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+            <Entry x:Name="PlayerName" Text="{Binding Name}" Placeholder="{Binding NamePrompt}"
+                   ReturnType="Done" ReturnCommand="{Binding SaveCommand}" />
+            <Button Grid.Column="1" Text="{Binding SaveTitle}" Command="{Binding SaveCommand}" />
+            <Button Grid.Column="2" Text="Отмена" IsVisible="{Binding IsRenaming}" Command="{Binding CancelCommand}"
+                    BackgroundColor="{StaticResource DisabledSurface}" TextColor="{StaticResource Gray900}" />
+            <Label Grid.Row="1" Grid.ColumnSpan="3" Margin="0,4,0,0" IsVisible="{Binding HasError}"
+                   Text="{Binding Error}" TextColor="{StaticResource NoticeText}" />
+        </Grid>
+        <ScrollView x:Name="TableScroll" Grid.Row="2" Orientation="Horizontal" HorizontalScrollBarVisibility="Default">
+            <Grid RowDefinitions="Auto,*" WidthRequest="{Binding TableWidth}">
+                <Grid ColumnDefinitions="48,140" WidthRequest="188" HorizontalOptions="Start" ZIndex="1"
+                      TranslationX="{Binding ScrollX, Source={x:Reference TableScroll}, x:DataType=ScrollView}"
+                      BackgroundColor="{StaticResource DisabledSurface}">
+                    <Button Grid.Column="1" Text="{Binding NameHeader.Title}" Command="{Binding SortCommand}"
+                            CommandParameter="{Binding NameHeader}" Padding="0" FontSize="13" CornerRadius="0"
+                            TextColor="{StaticResource Gray900}" BackgroundColor="Transparent">
+                        <Button.Triggers>
+                            <DataTrigger TargetType="Button" Binding="{Binding NameHeader.Selected}" Value="True">
+                                <Setter Property="BackgroundColor" Value="{StaticResource Secondary}" />
+                                <Setter Property="TextColor" Value="{StaticResource Tertiary}" />
+                            </DataTrigger>
+                        </Button.Triggers>
+                    </Button>
+                </Grid>
+                <HorizontalStackLayout BackgroundColor="{StaticResource DisabledSurface}" Margin="188,0,0,0"
+                                       BindableLayout.ItemsSource="{Binding Headers}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:StatHeader">
+                            <Button Text="{Binding Title}" WidthRequest="{Binding Column.Width}" Padding="0" FontSize="13"
+                                    TextColor="{StaticResource Gray900}" BackgroundColor="Transparent" CornerRadius="0"
+                                    Command="{Binding SortCommand, Source={RelativeSource AncestorType={x:Type vm:PlayersViewModel}}, x:DataType=vm:PlayersViewModel}"
+                                    CommandParameter="{Binding .}">
+                                <Button.Triggers>
+                                    <DataTrigger TargetType="Button" Binding="{Binding Selected}" Value="True">
+                                        <Setter Property="BackgroundColor" Value="{StaticResource Secondary}" />
+                                        <Setter Property="TextColor" Value="{StaticResource Tertiary}" />
+                                    </DataTrigger>
+                                </Button.Triggers>
+                            </Button>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </HorizontalStackLayout>
+                <CollectionView Grid.Row="1" ItemsSource="{Binding Rows}" SelectionMode="None"
+                                EmptyView="Добавьте первого игрока или начните новую игру">
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate x:DataType="vm:PlayerRow">
+                            <Grid RowDefinitions="Auto,1" BackgroundColor="White">
+                                <Grid ColumnDefinitions="48,140" WidthRequest="188" HorizontalOptions="Start" ZIndex="1"
+                                      BackgroundColor="White" TranslationX="{Binding ScrollX, Source={x:Reference TableScroll}, x:DataType=ScrollView}">
+                                    <Button Text="⋯" BackgroundColor="Transparent" TextColor="{StaticResource Gray900}"
+                                            Padding="0" FontSize="20" Clicked="OnPlayerMenu"
+                                            ToolTipProperties.Text="Переименовать или удалить" SemanticProperties.Description="Действия с игроком" />
+                                    <Button Grid.Column="1" Text="{Binding Player.Name}" LineBreakMode="WordWrap" Padding="4,6"
+                                            BackgroundColor="Transparent" TextColor="{StaticResource Primary}"
+                                            Command="{Binding OpenPlayerCommand, Source={RelativeSource AncestorType={x:Type vm:PlayersViewModel}}, x:DataType=vm:PlayersViewModel}"
+                                            CommandParameter="{Binding Player}" />
+                                </Grid>
+                                <HorizontalStackLayout Margin="188,0,0,0" BackgroundColor="Transparent"
+                                                       BindableLayout.ItemsSource="{Binding Cells}">
+                                    <HorizontalStackLayout.GestureRecognizers>
+                                        <TapGestureRecognizer Command="{Binding OpenPlayerCommand, Source={RelativeSource AncestorType={x:Type vm:PlayersViewModel}}, x:DataType=vm:PlayersViewModel}"
+                                                              CommandParameter="{Binding Player}" />
+                                    </HorizontalStackLayout.GestureRecognizers>
+                                    <BindableLayout.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:StatCell">
+                                            <Label Text="{Binding Text}" WidthRequest="{Binding Width}" HorizontalTextAlignment="Center"
+                                                   VerticalTextAlignment="Center" />
+                                        </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+                                </HorizontalStackLayout>
+                                <BoxView Grid.Row="1" Color="{StaticResource Gray100}" />
+                            </Grid>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+            </Grid>
+        </ScrollView>
+    </Grid>
 </ContentPage>
