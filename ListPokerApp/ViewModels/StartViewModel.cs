@@ -14,6 +14,7 @@ public sealed partial class StartViewModel(
     GameLibrary games,
     PlayerDirectory players,
     SettingsService settings,
+    IWindowService windowService,
     ILogger<StartViewModel> logger) : ViewModelBase
 {
     [ObservableProperty]
@@ -84,6 +85,7 @@ public sealed partial class StartViewModel(
         try
         {
             await Task.WhenAll(games.LoadAsync(), players.LoadAsync(), settings.LoadAsync());
+            windowService.Restore();
             if (games.UnreadableCount > 0)
             {
                 LoadMessage = $"Не удалось прочитать {games.UnreadableCount} игр";

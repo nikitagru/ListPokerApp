@@ -1,13 +1,17 @@
+using ListPoker.Core.Model;
 using ListPoker.Core.Services;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Windowing;
 
 namespace ListPokerApp.Services;
 
-/// <summary>Ожидание автосохранения при закрытии окна Windows.</summary>
+/// <summary>Границы окна в физических пикселях и ожидание автосохранения при закрытии.</summary>
 internal sealed class WindowsWindowService(
-    GameSaver saver, IDialogService dialogs, ILogger<WindowsWindowService> logger) : IWindowService
+    GameSaver saver, SettingsService settings, IDialogService dialogs, ILogger<WindowsWindowService> logger) : IWindowService
 {
+    private AppWindow? appWindow;
+    private WindowBounds? bounds;
+
     public void Attach(Window window)
     {
         window.HandlerChanged += OnHandlerChanged;
@@ -18,8 +22,75 @@ internal sealed class WindowsWindowService(
             if (window.Handler?.PlatformView is Microsoft.UI.Xaml.Window nativeWindow)
             {
                 window.HandlerChanged -= OnHandlerChanged;
+                appWindow = nativeWindow.AppWindow;
+                if (appWindow.Presenter is OverlappedPresenter presenter)
+                {
+                    presenter.PreferredMinimumWidth = WindowBounds.MinWidth;
+                    presenter.PreferredMinimumHeight = WindowBounds.MinHeight;
+                }
                 AttachClosingHandler(nativeWindow);
             }
+        }
+    }
+
+    public void Restore()
+    {
+        if (bounds != null || appWindow?.Presenter is not OverlappedPresenter presenter) return;
+
+        try
+        {
+            var initial = WindowBounds.Restore(settings.Current.Window, WorkAreas());
+            if (presenter.State != OverlappedPresenterState.Restored) presenter.Restore();
+            appWindow.MoveAndResize(new(initial.X, initial.Y, initial.Width, initial.Height));
+            if (initial.Maximized) presenter.Maximize();
+            bounds = initial;
+            appWindow.Changed += OnWindowChanged;
+        }
+        catch (Exception error)
+        {
+            logger.LogWarning(error, "Не удалось восстановить положение окна");
+        }
+    }
+
+    private static List<System.Drawing.Rectangle> WorkAreas()
+    {
+        static System.Drawing.Rectangle WorkArea(DisplayArea display)
+        {
+            var r = display.WorkArea;
+            return new(r.X, r.Y, r.Width, r.Height);
+        }
+
+        var areas = new List<System.Drawing.Rectangle> { WorkArea(DisplayArea.Primary) };
+        // WinRT-коллекция FindAll поддерживает индексацию, но GetEnumerator может бросить InvalidCastException.
+        var displays = DisplayArea.FindAll();
+        for (var i = 0; i < displays.Count; i++)
+        {
+            var display = displays[i];
+            if (!display.IsPrimary) areas.Add(WorkArea(display));
+        }
+        return areas;
+    }
+
+    private void OnWindowChanged(AppWindow sender, AppWindowChangedEventArgs args)
+    {
+        if (sender.Presenter is not OverlappedPresenter presenter || bounds == null) return;
+        // При сворачивании Windows может переместить окно за пределы рабочего стола.
+        if (presenter.State == OverlappedPresenterState.Maximized)
+            bounds = bounds with { Maximized = true };
+        else if (presenter.State == OverlappedPresenterState.Restored)
+            bounds = new(sender.Position.X, sender.Position.Y, sender.Size.Width, sender.Size.Height, false);
+    }
+
+    private async Task SaveWindowAsync()
+    {
+        if (bounds is not { } current) return;
+        try
+        {
+            await settings.Update(value => value with { Window = current });
+        }
+        catch (Exception error)
+        {
+            logger.LogWarning(error, "Не удалось сохранить положение окна");
         }
     }
 
@@ -47,6 +118,7 @@ internal sealed class WindowsWindowService(
             {
                 // Сначала возвращаем управление WinUI, чтобы отмена закрытия вступила в силу.
                 await Task.Yield();
+                await SaveWindowAsync();
                 var flush = saver.FlushAsync();
                 while (true)
                 {

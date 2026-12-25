@@ -341,7 +341,7 @@ public interface ISettingsStore { Task<Settings> LoadAsync(...);               T
 | Интерфейс | Назначение | Windows |
 |-----------|------------|---------|
 | `IPlatformInput` | События `KeyPressed(KeyInput)` и `ZoomWheel(delta)`; `KeyInput` — платформенно-нейтральные клавиша и модификаторы | Подписка на `PreviewKeyDown` и `PointerWheelChanged` корневого элемента окна WinUI. Пока активна страница таблицы, обработанные клавиши (`Tab`, стрелки, `Пробел`) помечаются `Handled`, чтобы WinUI не уводил фокус |
-| `IWindowService` | Минимальный размер, восстановление и запоминание положения, размера и развёрнутости окна | `Window.MinimumWidth/Height`, `X/Y/Width/Height`; развёрнутость — через `OverlappedPresenter` |
+| `IWindowService` | Минимальный размер, восстановление и запоминание положения, размера и развёрнутости окна | `AppWindow.MoveAndResize` и `DisplayArea.WorkArea` в физических пикселях, минимум и развёрнутость через `OverlappedPresenter` |
 | `IFileSaver` | Диалог «Сохранить как» | `CommunityToolkit.Maui.Storage.FileSaver` (уже кроссплатформенный) |
 | `IAppDataLocation` | Корневая папка данных | `FileSystem.AppDataDirectory` (кроссплатформенный) |
 
