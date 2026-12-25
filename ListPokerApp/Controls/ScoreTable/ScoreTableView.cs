@@ -56,7 +56,11 @@ public sealed partial class ScoreTableView : ContentView
 
         _scroll = new ScrollView { Orientation = ScrollOrientation.Both, Content = _body };
         _scroll.Scrolled += OnScrolled;
-        _scroll.SizeChanged += (_, _) => TryInitialScroll();
+        _scroll.SizeChanged += (_, _) =>
+        {
+            if (_initialScrollDone) _ = ScrollAfterLayoutAsync();
+            else TryInitialScroll();
+        };
         _body.SizeChanged += (_, _) => MoveFrozenParts(_scroll.ScrollX, _scroll.ScrollY);
 
         _grid = new Grid
@@ -212,7 +216,7 @@ public sealed partial class ScoreTableView : ContentView
         {
             TryInitialScroll();
         }
-        else if (previousRow != _trackedRow)
+        else if (previousRow != _trackedRow || State?.Focus is not null)
         {
             _ = ScrollAfterLayoutAsync();
         }
@@ -353,7 +357,18 @@ public sealed partial class ScoreTableView : ContentView
             _zoomAnchor = null;
         }
 
-        await ScrollToClampedAsync(x, KeepRowVisible(_trackedRow, y), animated: false);
+        if (State?.Focus is { } focus)
+        {
+            var rect = layout.CellRect(focus);
+            if (rect.Left < x) x = rect.Left;
+            else if (rect.Right > x + _scroll.Width) x = rect.Right - _scroll.Width;
+            y = KeepRowVisible(focus.Round, y);
+        }
+        else
+        {
+            y = KeepRowVisible(_trackedRow, y);
+        }
+        await ScrollToClampedAsync(x, y, animated: false);
     }
 
     // Новый размер тела применяется на ближайшем проходе разметки; прокручивать раньше нельзя —

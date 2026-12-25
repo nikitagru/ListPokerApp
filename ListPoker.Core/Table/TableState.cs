@@ -46,5 +46,6 @@ public sealed record TableState(
     ImmutableArray<TableHeader> Headers, ImmutableArray<TableRow> Rows,
     ImmutableArray<TableTotal> Totals, int? EarlyFinishAfterRound)
 {
+    public CellRef? Focus { get; init; }
     public bool IsFinishedEarly => EarlyFinishAfterRound.HasValue;
 }

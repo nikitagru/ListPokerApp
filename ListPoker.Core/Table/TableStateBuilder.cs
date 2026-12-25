@@ -34,7 +34,7 @@ public static class TableStateBuilder
         }
 
         return new(headers.MoveToImmutable(), rows.MoveToImmutable(), totals.MoveToImmutable(),
-            summary.Status == GameStatus.FinishedEarly ? summary.ClosedRoundCount : null);
+            summary.Status == GameStatus.FinishedEarly ? summary.ClosedRoundCount : null) { Focus = focus };
     }
 
     private static TableRow BuildRow(GameSession session, int index, CellRef? focus, int? entryBuffer,

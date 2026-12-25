@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8" ?>
+﻿<?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:ListPokerApp.ViewModels"
@@ -6,13 +6,26 @@
              x:Class="ListPokerApp.Pages.GamePage"
              x:DataType="vm:GameViewModel"
              Title="Таблица игры">
-    <Grid Padding="12" RowDefinitions="Auto,*" RowSpacing="8">
-        <HorizontalStackLayout Spacing="8">
+    <Grid Padding="12" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="6">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
             <Button Text="← Игры" Command="{Binding BackToGamesCommand}" />
-            <Button Text="Игроки" Command="{Binding PlayersCommand}" />
-        </HorizontalStackLayout>
-        <table:ScoreTableView Grid.Row="1" State="{Binding TableState}" TableScale="{Binding Scale}" />
-        <Label Grid.Row="1" Text="Игра не найдена" IsVisible="{Binding IsGameMissing}"
+            <Label Grid.Column="1" Text="{Binding TopBarText}" VerticalOptions="Center" />
+            <HorizontalStackLayout Grid.Column="2" Spacing="4">
+                <Button Text="↶" Command="{Binding UndoCommand}" ToolTipProperties.Text="Отменить (Ctrl+Z)" />
+                <Button Text="↷" Command="{Binding RedoCommand}" ToolTipProperties.Text="Повторить (Ctrl+Y)" />
+                <Button Text="−" Command="{Binding ZoomOutCommand}" Margin="8,0,0,0" />
+                <Button Text="{Binding Scale, StringFormat='{0}%'}" Command="{Binding ResetScaleCommand}" />
+                <Button Text="+" Command="{Binding ZoomInCommand}" />
+                <Button Text="Экспорт" IsEnabled="False" Margin="8,0,0,0" />
+                <Button Text="⋯" Clicked="OnMenuClicked" SemanticProperties.Description="Меню игры" />
+            </HorizontalStackLayout>
+        </Grid>
+        <Label Grid.Row="1" IsVisible="{Binding IsSaveFailed}" BackgroundColor="#9F251E"
+               TextColor="White" Padding="12,8" FontAttributes="Bold"
+               Text="Не удалось сохранить игру. Повторим при следующем изменении" />
+        <table:ScoreTableView x:Name="Table" Grid.Row="2" State="{Binding TableState}" TableScale="{Binding Scale}" />
+        <Label Grid.Row="2" Text="Игра не найдена" IsVisible="{Binding IsGameMissing}"
                HorizontalOptions="Center" VerticalOptions="Center" />
+        <Label Grid.Row="3" Text="{Binding HintText}" Padding="4,6" FontSize="16" />
     </Grid>
 </ContentPage>
