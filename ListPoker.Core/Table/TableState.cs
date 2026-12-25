@@ -4,7 +4,7 @@ using ListPoker.Core.Rules;
 
 namespace ListPoker.Core.Table;
 
-public enum TableRowKind { Future, Active, Closed, Editing }
+public enum TableRowKind { Future, Active, Closed, Editing, Partial }
 
 public sealed record TableHeader(string Name, bool IsDealer, bool IsLeader, bool IsWinner);
 

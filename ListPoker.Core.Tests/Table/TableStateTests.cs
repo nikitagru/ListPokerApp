@@ -8,6 +8,39 @@ namespace ListPoker.Core.Tests.Table;
 
 public class TableStateTests
 {
+    [Fact]
+    public void Export_keeps_entered_values_without_suggested_tricks_or_input_markers()
+    {
+        var session = Session(NamedGame().Enter(0, false, "0/0", "0/0", "0/"));
+        var state = TableStateBuilder.ForExport(session.Game, session.Summary);
+        var row = state.Rows[0];
+
+        state.Focus.Should().BeNull();
+        state.Headers.Should().OnlyContain(h => !h.IsDealer);
+        row.ShowActiveMarker.Should().BeFalse();
+        row.Players.Select(p => p.Tricks.Text).Should().Equal("0", "0", "");
+        row.Players.Should().OnlyContain(p => p.Tricks.SuggestedValue == null && !p.Tricks.HasError
+            && !p.Bid.CanToggleDark && p.Bid.Text == "0" && p.Score.Text == "");
+    }
+
+    [Fact]
+    public void Export_preserves_committed_scores_during_an_edit_and_omits_the_bid_queue()
+    {
+        var session = Session(NamedGame().Play(ThreePlayerGame.Rounds[..1]));
+        var committed = session.Summary;
+        var original = TableStateBuilder.Build(session);
+        session.BeginEdit(0);
+        session.SetTricks(0, 0, null);
+        var state = TableStateBuilder.ForExport(session.Game, committed);
+
+        state.Rows[0].ShowEditButtons.Should().BeFalse();
+        state.Rows[0].Players.Should().Equal(original.Rows[0].Players);
+        state.Totals.Should().Equal(original.Totals);
+        state.Rows[1].Players.Should().OnlyContain(p => p.Bid.QueueNumber == null
+            && p.Bid.ForbiddenBid == null && !p.Bid.CanToggleDark && !p.Bid.IsFocused);
+        session.Edit.Should().NotBeNull();
+    }
+
     [Theory]
     [InlineData(3)]
     [InlineData(4)]

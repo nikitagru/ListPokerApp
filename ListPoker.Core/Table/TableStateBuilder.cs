@@ -11,11 +11,17 @@ public static class TableStateBuilder
     /// <summary>Строит снимок для рендера. Для подсветки после правки передают сводку до её начала,
     /// для отмены или повтора — сводку до действия.</summary>
     public static TableState Build(GameSession session, CellRef? focus = null, int? entryBuffer = null,
-        InputResult? inputResult = null, GameSummary? previousSummary = null)
+        InputResult? inputResult = null, GameSummary? previousSummary = null) =>
+        Build(session.Game, session.Summary, new(session.Edit, focus, entryBuffer, inputResult, previousSummary));
+
+    /// <summary>Только подтверждённые данные игры, включая ввод в незакрытой раздаче.</summary>
+    public static TableState ForExport(Game game, GameSummary summary) => Build(game, summary, null);
+
+    private sealed record InputState(RowEdit? Edit, CellRef? Focus, int? Buffer, InputResult? Result, GameSummary? Previous);
+
+    private static TableState Build(Game game, GameSummary summary, InputState? input)
     {
-        var game = session.Game;
-        var summary = session.Summary;
-        int? dealer = summary.ActiveRoundIndex is { } active ? game.Rounds[active].DealerIndex : null;
+        int? dealer = input != null && summary.ActiveRoundIndex is { } active ? game.Rounds[active].DealerIndex : null;
         var headers = ImmutableArray.CreateBuilder<TableHeader>(game.Players.Length);
         var totals = ImmutableArray.CreateBuilder<TableTotal>(game.Players.Length);
         for (var player = 0; player < game.Players.Length; player++)
@@ -30,23 +36,23 @@ public static class TableStateBuilder
         var rows = ImmutableArray.CreateBuilder<TableRow>(game.Rounds.Length);
         for (var index = 0; index < game.Rounds.Length; index++)
         {
-            rows.Add(BuildRow(session, index, focus, entryBuffer, inputResult, previousSummary?.Rounds[index]));
+            rows.Add(BuildRow(game, summary, index, input));
         }
 
         return new(headers.MoveToImmutable(), rows.MoveToImmutable(), totals.MoveToImmutable(),
-            summary.Status == GameStatus.FinishedEarly ? summary.ClosedRoundCount : null) { Focus = focus };
+            summary.Status == GameStatus.FinishedEarly ? summary.ClosedRoundCount : null) { Focus = input?.Focus };
     }
 
-    private static TableRow BuildRow(GameSession session, int index, CellRef? focus, int? entryBuffer,
-        InputResult? inputResult, RoundSummary? previous)
+    private static TableRow BuildRow(Game game, GameSummary totals, int index, InputState? input)
     {
-        var game = session.Game;
-        var editing = session.Edit?.RoundIndex == index;
-        var round = editing ? session.Edit!.Draft : game.Rounds[index];
-        var summary = session.Summary.Rounds[index];
+        var editing = input?.Edit?.RoundIndex == index;
+        var round = editing ? input!.Edit!.Draft : game.Rounds[index];
+        var summary = totals.Rounds[index];
+        var previous = input?.Previous?.Rounds[index];
         var kind = editing ? TableRowKind.Editing : round.Closed ? TableRowKind.Closed
-            : session.Summary.ActiveRoundIndex == index ? TableRowKind.Active : TableRowKind.Future;
-        var activeInput = kind == TableRowKind.Active && session.Edit is null;
+            : totals.ActiveRoundIndex != index ? TableRowKind.Future
+            : input is null ? TableRowKind.Partial : TableRowKind.Active;
+        var activeInput = kind == TableRowKind.Active && input?.Edit is null;
         var editable = activeInput || editing;
         var order = activeInput ? BidRules.BidOrder(round) : [];
         var forbidden = editable ? BidRules.ForbiddenDealerBid(round) : null;
@@ -90,16 +96,16 @@ public static class TableStateBuilder
         TableCell InputCell(int player, CellKind column, int? value, int? suggested = null)
         {
             var cell = new CellRef(index, player, column);
-            var focused = focus == cell;
-            var buffer = focused && editable ? entryBuffer : null;
+            var focused = input?.Focus == cell;
+            var buffer = focused && editable ? input?.Buffer : null;
             var text = kind == TableRowKind.Future ? string.Empty : Number(buffer ?? value ?? suggested);
             return new(text, kind, round.DealerIndex == player)
             {
                 IsFocused = focused,
                 EntryBuffer = buffer,
                 SuggestedValue = buffer.HasValue ? null : suggested,
-                HasError = kind != TableRowKind.Future && (summary.Errors.Any(error => error.Culprits.Contains(cell))
-                    || inputResult?.Culprits.Contains(cell) == true),
+                HasError = input != null && kind != TableRowKind.Future && (summary.Errors.Any(error => error.Culprits.Contains(cell))
+                    || input.Result?.Culprits.Contains(cell) == true),
             };
         }
     }

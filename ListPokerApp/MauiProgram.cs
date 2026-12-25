@@ -52,6 +52,7 @@ public static class MauiProgram
         services.AddSingleton<PlayerDirectory>();
         services.AddSingleton<SettingsService>();
         services.AddSingleton<IFileSaver>(FileSaver.Default);
+        services.AddSingleton<GameExportService>();
         services.AddSingleton<ILoggerProvider, FileLoggerProvider>();
         services.AddSingleton<UnhandledExceptionReporter>();
 #if WINDOWS

@@ -14,7 +14,7 @@ public partial class GamePage : ContentPage
     private readonly IPlatformInput input;
     private int wheel;
     private bool visible;
-    private bool showingResults;
+    private bool showingDialog;
 
     public GamePage(GameViewModel viewModel, IPlatformInput input)
     {
@@ -23,6 +23,7 @@ public partial class GamePage : ContentPage
         InitializeComponent();
         BindingContext = viewModel;
         viewModel.GameFinished += OnGameFinished;
+        viewModel.ExportRequested += OnExportRequested;
         Table.PointerOverCell += OnPointerOverCell;
         Table.SizeChanged += (_, _) => PointsHint.IsVisible = false;
         Table.CellTapped += (_, hit) =>
@@ -62,7 +63,7 @@ public partial class GamePage : ContentPage
         viewModel.Activate();
         input.KeyPressed += OnKeyPressed;
         input.ZoomWheel += OnZoomWheel;
-        input.IsCapturing = !showingResults;
+        input.IsCapturing = !showingDialog;
     }
 
     protected override void OnDisappearing()
@@ -100,22 +101,37 @@ public partial class GamePage : ContentPage
         }
         finally
         {
-            if (visible && !showingResults) input.IsCapturing = true;
+            if (visible && !showingDialog) input.IsCapturing = true;
         }
     }
 
-    private async void OnGameFinished(object? sender, GameResults results)
+    private async void OnGameFinished(object? sender, GameResults results) => await ShowDialogsAsync(results);
+
+    private async void OnExportRequested(object? sender, EventArgs e) => await ShowDialogsAsync(null);
+
+    private async Task ShowDialogsAsync(GameResults? results)
     {
-        showingResults = true;
+        if (showingDialog) return;
+        showingDialog = true;
         input.IsCapturing = false;
         try
         {
-            var choice = await this.ShowPopupAsync<bool>(new GameResultsPopup(results));
-            if (choice.Result) await viewModel.BackToGamesCommand.ExecuteAsync(null);
+            do
+            {
+                if (results != null)
+                {
+                    var choice = await this.ShowPopupAsync<ResultsAction>(new GameResultsPopup(results));
+                    if (choice.Result == ResultsAction.Games) await viewModel.BackToGamesCommand.ExecuteAsync(null);
+                    if (choice.Result != ResultsAction.Export) return;
+                }
+
+                var format = await this.ShowPopupAsync<ExportFormat>(new ExportPopup());
+                await viewModel.SaveExportAsync(format.Result);
+            } while (results != null);
         }
         finally
         {
-            showingResults = false;
+            showingDialog = false;
             if (visible) input.IsCapturing = true;
         }
     }

@@ -3,7 +3,9 @@ using ListPoker.Core.Table;
 
 namespace ListPokerApp.Pages;
 
-internal sealed class GameResultsPopup : Popup<bool>
+internal enum ResultsAction { Close, Export, Games }
+
+internal sealed class GameResultsPopup : Popup<ResultsAction>
 {
     public GameResultsPopup(GameResults results)
     {
@@ -25,12 +27,14 @@ internal sealed class GameResultsPopup : Popup<bool>
 
         var close = new Button { Text = "Закрыть" };
         var games = new Button { Text = "К списку игр" };
-        close.Clicked += async (_, _) => await CloseAsync(false);
-        games.Clicked += async (_, _) => await CloseAsync(true);
+        var export = new Button { Text = "Экспорт" };
+        close.Clicked += async (_, _) => await CloseAsync(ResultsAction.Close);
+        export.Clicked += async (_, _) => await CloseAsync(ResultsAction.Export);
+        games.Clicked += async (_, _) => await CloseAsync(ResultsAction.Games);
         content.Add(new HorizontalStackLayout
         {
             Spacing = 8, HorizontalOptions = LayoutOptions.End,
-            Children = { close, new Button { Text = "Экспорт", IsEnabled = false }, games },
+            Children = { close, export, games },
         });
         Content = content;
     }

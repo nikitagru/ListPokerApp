@@ -210,7 +210,7 @@ public partial class PrototypePage : ContentPage
             var timer = System.Diagnostics.Stopwatch.StartNew();
             using (var file = File.Create(path))
             {
-                TablePng.Write(_table, file);
+                PngExporter.Write(_table, file);
             }
 
             StatusLabel.Text = string.Create(CultureInfo.InvariantCulture, $"PNG ({timer.ElapsedMilliseconds} мс): {path}");

@@ -16,7 +16,8 @@
                 <Button Text="−" Command="{Binding ZoomOutCommand}" Margin="8,0,0,0" />
                 <Button Text="{Binding Scale, StringFormat='{0}%'}" Command="{Binding ResetScaleCommand}" Padding="6,4" />
                 <Button Text="+" Command="{Binding ZoomInCommand}" />
-                <Button Text="Экспорт" IsEnabled="False" Margin="8,0,0,0" Padding="8,4" />
+                <Button Text="Экспорт" Command="{Binding ExportCommand}" ToolTipProperties.Text="Экспорт (Ctrl+E)"
+                        Margin="8,0,0,0" Padding="8,4" />
                 <Button Text="⋯" Clicked="OnMenuClicked" SemanticProperties.Description="Меню игры" />
             </HorizontalStackLayout>
         </Grid>

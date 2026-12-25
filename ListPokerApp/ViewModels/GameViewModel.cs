@@ -10,7 +10,8 @@ using ListPokerApp.Services;
 namespace ListPokerApp.ViewModels;
 
 public sealed partial class GameViewModel(INavigationService navigation, GameLibrary games,
-    GameSaver saver, SettingsService settings, TimeProvider time, IDialogService dialogs, ILogger<GameViewModel> logger)
+    GameSaver saver, SettingsService settings, TimeProvider time, IDialogService dialogs,
+    GameExportService exporter, ILogger<GameViewModel> logger)
     : ViewModelBase, IQueryAttributable
 {
     private GameSession? session;
@@ -19,6 +20,8 @@ public sealed partial class GameViewModel(INavigationService navigation, GameLib
     private GameSummary? highlightFrom;
     private GameResults? pendingResults;
     public event EventHandler<GameResults>? GameFinished;
+    public event EventHandler? ExportRequested;
+    public bool CanExport => session is not null;
     public bool CanFinishEarly => session?.CanFinishEarly == true;
     public bool CanResume => session?.CanResume == true;
     public CellRef? Focus => input?.Focus;
@@ -41,6 +44,7 @@ public sealed partial class GameViewModel(INavigationService navigation, GameLib
             ? new GameSession(game, time) : null;
         input = session is null ? null : new TableInput(session);
         committedSummary = session?.Summary;
+        ExportCommand.NotifyCanExecuteChanged();
         highlightFrom = null;
         pendingResults = null;
         if (session is not null) session.Changed += OnGameChanged;
@@ -98,6 +102,17 @@ public sealed partial class GameViewModel(INavigationService navigation, GameLib
         }
     }
 
+    [RelayCommand(CanExecute = nameof(CanExport))]
+    private void Export()
+    {
+        if (CanExport) ExportRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    public Task SaveExportAsync(ExportFormat format) =>
+        session != null && committedSummary != null
+            ? exporter.SaveAsync(session.Game, committedSummary, format)
+            : Task.CompletedTask;
+
     [RelayCommand]
     private async Task FinishEarly()
     {
@@ -135,7 +150,7 @@ public sealed partial class GameViewModel(INavigationService navigation, GameLib
                 case InputKey.Plus: ZoomInCommand.Execute(null); return;
                 case InputKey.Minus: ZoomOutCommand.Execute(null); return;
                 case InputKey.Digit0: ResetScaleCommand.Execute(null); return;
-                case InputKey.E: return; // Экспорт подключается в секции 8.
+                case InputKey.E: ExportCommand.Execute(null); return;
             }
         }
         input?.Handle(key);
