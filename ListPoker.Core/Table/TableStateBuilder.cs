@@ -74,6 +74,7 @@ public static class TableStateBuilder
             var pointsCell = new TableCell(points is { } value ? ScoreFormat.Signed(value) : string.Empty, kind, dealer)
             {
                 Outcome = points.HasValue ? Scoring.Outcome(entry.Bid!.Value, entry.Tricks!.Value) : null,
+                Explanation = points.HasValue ? Scoring.Explain(entry.Bid!.Value, entry.Tricks!.Value, entry.Dark) : null,
             };
             var scoreCell = new TableCell(Number(score), kind, dealer)
             {

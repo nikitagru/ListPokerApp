@@ -22,6 +22,7 @@ public sealed record TableCell(string Text, TableRowKind Kind, bool IsDealerBloc
     public int? SuggestedValue { get; init; }
     public int? EntryBuffer { get; init; }
     public BidOutcome? Outcome { get; init; }
+    public string? Explanation { get; init; }
     public bool IsNegative { get; init; }
     public bool ScoreChanged { get; init; }
 }

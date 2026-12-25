@@ -6,17 +6,17 @@
              x:Class="ListPokerApp.Pages.GamePage"
              x:DataType="vm:GameViewModel"
              Title="Таблица игры">
-    <Grid Padding="12" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="6">
-        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-            <Button Text="← Игры" Command="{Binding BackToGamesCommand}" />
+    <Grid Padding="10,4" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="3">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+            <Button Text="← Игры" Command="{Binding BackToGamesCommand}" Padding="8,4" />
             <Label Grid.Column="1" Text="{Binding TopBarText}" VerticalOptions="Center" />
             <HorizontalStackLayout Grid.Column="2" Spacing="4">
                 <Button Text="↶" Command="{Binding UndoCommand}" ToolTipProperties.Text="Отменить (Ctrl+Z)" />
                 <Button Text="↷" Command="{Binding RedoCommand}" ToolTipProperties.Text="Повторить (Ctrl+Y)" />
                 <Button Text="−" Command="{Binding ZoomOutCommand}" Margin="8,0,0,0" />
-                <Button Text="{Binding Scale, StringFormat='{0}%'}" Command="{Binding ResetScaleCommand}" />
+                <Button Text="{Binding Scale, StringFormat='{0}%'}" Command="{Binding ResetScaleCommand}" Padding="6,4" />
                 <Button Text="+" Command="{Binding ZoomInCommand}" />
-                <Button Text="Экспорт" IsEnabled="False" Margin="8,0,0,0" />
+                <Button Text="Экспорт" IsEnabled="False" Margin="8,0,0,0" Padding="8,4" />
                 <Button Text="⋯" Clicked="OnMenuClicked" SemanticProperties.Description="Меню игры" />
             </HorizontalStackLayout>
         </Grid>
@@ -24,8 +24,12 @@
                TextColor="White" Padding="12,8" FontAttributes="Bold"
                Text="Не удалось сохранить игру. Повторим при следующем изменении" />
         <table:ScoreTableView x:Name="Table" Grid.Row="2" State="{Binding TableState}" TableScale="{Binding Scale}" />
+        <AbsoluteLayout Grid.Row="2" InputTransparent="True" IsClippedToBounds="True">
+            <Label x:Name="PointsHint" IsVisible="False" InputTransparent="True"
+                   BackgroundColor="#1E2430" TextColor="White" Padding="10,6" FontSize="14" />
+        </AbsoluteLayout>
         <Label Grid.Row="2" Text="Игра не найдена" IsVisible="{Binding IsGameMissing}"
                HorizontalOptions="Center" VerticalOptions="Center" />
-        <Label Grid.Row="3" Text="{Binding HintText}" Padding="4,6" FontSize="16" />
+        <Label Grid.Row="3" Text="{Binding HintText}" Padding="4,3" FontSize="16" />
     </Grid>
 </ContentPage>

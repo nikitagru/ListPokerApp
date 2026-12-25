@@ -34,6 +34,49 @@ public class TableInputTests
     }
 
     [Fact]
+    public void Three_players_can_enter_ten_eleven_and_twelve_for_both_bids_and_tricks()
+    {
+        var session = new GameSession(GameScript.NewGame(), TimeProvider.System);
+        var input = new TableInput(session);
+        foreach (var round in session.Game.Rounds)
+        {
+            var first = input.Focus!.Value.Player;
+            if (round.Cards >= 10)
+            {
+                EnterTwoDigits(round.Cards);
+                input.Handle(new(InputKey.Digit1));
+                input.Handle(new(InputKey.Enter));
+                input.Handle(new(InputKey.Digit0));
+                EnterTwoDigits(round.Cards);
+                input.Handle(new(InputKey.Digit0));
+            }
+            else
+            {
+                for (var i = 0; i < 5; i++) input.Handle(new(InputKey.Digit0));
+            }
+            input.Handle(new(InputKey.Enter));
+            var closed = session.Game.Rounds[round.Number - 1];
+            closed.Closed.Should().BeTrue();
+            if (round.Cards >= 10)
+            {
+                closed.Entries[first].Bid.Should().Be(round.Cards);
+                closed.Entries[first].Tricks.Should().Be(round.Cards);
+            }
+        }
+        session.Game.FinishedAt.Should().NotBeNull();
+
+        void EnterTwoDigits(int number)
+        {
+            var cell = input.Focus;
+            input.Handle(new(InputKey.Digit1));
+            input.Focus.Should().Be(cell);
+            input.NumberEntry.PendingValue.Should().Be(1);
+            input.Handle(new(InputKey.Digit0 + (number - 10)));
+            input.NumberEntry.PendingValue.Should().BeNull();
+        }
+    }
+
+    [Fact]
     public void Rejected_bid_keeps_focus_and_can_be_replaced()
     {
         var session = new GameSession(GameScript.NewGame(), TimeProvider.System);

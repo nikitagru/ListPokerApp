@@ -58,6 +58,7 @@ public sealed partial class ScoreTableView : ContentView
         _scroll.Scrolled += OnScrolled;
         _scroll.SizeChanged += (_, _) =>
         {
+            topLeft.Invalidate();
             if (_initialScrollDone) _ = ScrollAfterLayoutAsync();
             else TryInitialScroll();
         };
@@ -187,6 +188,7 @@ public sealed partial class ScoreTableView : ContentView
 
     private void OnStateChanged()
     {
+        SetPointerHit(null);
         var previousRow = _trackedRow;
         _trackedRow = -1;
         if (State is { } state)
@@ -359,9 +361,17 @@ public sealed partial class ScoreTableView : ContentView
 
         if (State?.Focus is { } focus)
         {
-            var rect = layout.CellRect(focus);
-            if (rect.Left < x) x = rect.Left;
-            else if (rect.Right > x + _scroll.Width) x = rect.Right - _scroll.Width;
+            // Если блок шире окна, показываем его начало с именем и обеими ячейками ввода.
+            var cell = layout.CellRect(focus);
+            var left = layout.BlockX(focus.Player);
+            var right = Math.Min(left + layout.BlockWidth, left + _scroll.Width);
+            if (cell.Right > right)
+            {
+                left = cell.Left;
+                right = cell.Right;
+            }
+            if (left < x) x = left;
+            else if (right > x + _scroll.Width) x = right - _scroll.Width;
             y = KeepRowVisible(focus.Round, y);
         }
         else

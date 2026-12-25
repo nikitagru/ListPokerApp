@@ -11,7 +11,8 @@ public static class TableRenderer
 {
     private const string DealerMark = " · сдаёт";
 
-    public static void Draw(ICanvas canvas, TableState table, TableLayout layout, TablePart part, RectF dirtyRect)
+    public static void Draw(ICanvas canvas, TableState table, TableLayout layout, TablePart part, RectF dirtyRect,
+        bool pinDealer = false)
     {
         canvas.SaveState();
         canvas.ClipRectangle(dirtyRect);
@@ -19,7 +20,7 @@ public static class TableRenderer
         switch (part)
         {
             case TablePart.TopLeft:
-                DrawTopLeft(canvas, layout);
+                DrawTopLeft(canvas, layout, pinDealer ? table.Headers.FirstOrDefault(h => h.IsDealer)?.Name : null);
                 break;
             case TablePart.Header:
                 DrawHeader(canvas, table, layout);
@@ -40,7 +41,7 @@ public static class TableRenderer
         canvas.RestoreState();
     }
 
-    private static void DrawTopLeft(ICanvas canvas, TableLayout layout)
+    private static void DrawTopLeft(ICanvas canvas, TableLayout layout, string? dealer)
     {
         var size = layout.PartSize(TablePart.TopLeft);
         Fill(canvas, HeaderBack, new RectF(0, 0, size.Width, size.Height));
@@ -48,7 +49,16 @@ public static class TableRenderer
         SetFont(canvas, BoldFont, layout.FontSize, Text);
         DrawText(canvas, "№", layout.CornerCell(ServiceColumn.Number), 0);
         DrawText(canvas, "K", layout.CornerCell(ServiceColumn.Cards), 0);
-        DrawText(canvas, "Сдаёт", layout.CornerCell(ServiceColumn.Dealer), layout.CellPadding, HorizontalAlignment.Left);
+        var title = layout.CornerCell(ServiceColumn.Dealer);
+        if (dealer is not null)
+        {
+            var name = new RectF(title.X, 0, title.Width, layout.HeaderNameHeight);
+            Fill(canvas, DealerHeaderBack, name);
+            var limit = (int)((name.Width - 2 * layout.CellPadding) / layout.FontSize);
+            DrawText(canvas, Truncate(dealer, limit), name, layout.CellPadding, HorizontalAlignment.Left);
+            title = new RectF(title.X, name.Bottom, title.Width, layout.HeaderColumnsHeight);
+        }
+        DrawText(canvas, "Сдаёт", title, layout.CellPadding, HorizontalAlignment.Left);
 
         VerticalLine(canvas, GridLine, 1, layout.ServiceColumnX(ServiceColumn.Cards), 0, size.Height);
         VerticalLine(canvas, GridLine, 1, layout.ServiceColumnX(ServiceColumn.Dealer), 0, size.Height);
@@ -209,7 +219,7 @@ public static class TableRenderer
     {
         if (cell.QueueNumber is { } queue)
         {
-            var corner = rect with { Height = layout.SmallFontSize * 1.2f };
+            var corner = valueArea with { Height = layout.SmallFontSize * 1.2f };
             SetFont(canvas, RegularFont, layout.SmallFontSize * 0.85f, MutedText);
             DrawText(canvas, ScoreFormat.Number(queue), corner, layout.CellPadding, HorizontalAlignment.Right);
         }

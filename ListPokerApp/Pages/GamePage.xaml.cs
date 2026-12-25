@@ -2,6 +2,7 @@
 using ListPoker.Core.Session;
 using CommunityToolkit.Maui.Extensions;
 using ListPoker.Core.Table;
+using ListPokerApp.Controls.ScoreTable;
 using ListPokerApp.Services;
 using ListPokerApp.ViewModels;
 
@@ -22,6 +23,8 @@ public partial class GamePage : ContentPage
         InitializeComponent();
         BindingContext = viewModel;
         viewModel.GameFinished += OnGameFinished;
+        Table.PointerOverCell += OnPointerOverCell;
+        Table.SizeChanged += (_, _) => PointsHint.IsVisible = false;
         Table.CellTapped += (_, hit) =>
         {
             if (hit.InputCell is { } cell) viewModel.Select(cell);
@@ -31,6 +34,25 @@ public partial class GamePage : ContentPage
             viewModel.BeginEdit(hit.InputCell ?? new CellRef(hit.Row, hit.Player, CellKind.Bid));
         Table.EditApplyTapped += (_, _) => viewModel.ApplyEdit();
         Table.EditCancelTapped += (_, _) => viewModel.HandleKeyCommand.Execute(new KeyInput(InputKey.Escape));
+    }
+
+    private void OnPointerOverCell(object? sender, TableHit? hit)
+    {
+        if (hit is not { Column: PlayerColumn.Points } cell ||
+            Table.State?.Rows[cell.Row].Players[cell.Player].Points.Explanation is not { } text ||
+            Table.CellBounds(cell) is not { } bounds)
+        {
+            PointsHint.IsVisible = false;
+            return;
+        }
+
+        PointsHint.Text = text;
+        PointsHint.IsVisible = true;
+        var size = ((IView)PointsHint).Measure(Table.Width, Table.Height);
+        var x = Math.Clamp(bounds.Center.X - size.Width / 2, 0, Math.Max(0, Table.Width - size.Width));
+        var y = bounds.Top - size.Height - 4;
+        if (y < 0) y = bounds.Bottom + 4;
+        AbsoluteLayout.SetLayoutBounds(PointsHint, new Rect(x, y, size.Width, size.Height));
     }
 
     protected override void OnAppearing()

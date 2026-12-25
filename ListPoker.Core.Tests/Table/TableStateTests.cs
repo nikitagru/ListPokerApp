@@ -38,7 +38,7 @@ public class TableStateTests
         state.Rows.Skip(1).Should().OnlyContain(row => row.Kind == TableRowKind.Future && !row.ShowActiveMarker);
         state.Rows.Skip(1).SelectMany(row => row.Players).Should().OnlyContain(cells =>
             cells.Bid.Text == "" && !cells.Bid.IsDark && !cells.Bid.CanToggleDark && cells.Bid.QueueNumber == null
-            && cells.Tricks.Text == "" && cells.Points.Text == "" && cells.Score.Text == "");
+            && cells.Tricks.Text == "" && cells.Points.Text == "" && cells.Points.Explanation == null && cells.Score.Text == "");
     }
 
     [Fact]
@@ -178,6 +178,7 @@ public class TableStateTests
         state.Rows[0].Players[2].Bid.CanToggleDark.Should().BeTrue();
         state.Rows[0].Players[0].Points.Outcome.Should().Be(BidOutcome.Under);
         state.Rows[0].Players[0].Points.Text.Should().Be("−10");
+        state.Rows[0].Players[0].Points.Explanation.Should().Be("заказ 1, взято 0, недобор 1: −10 × 1 = −10");
         state.Rows[0].Players[0].Score.IsNegative.Should().BeTrue();
         state.Rows[1].Players[2].Score.Text.Should().Be("−8");
         state.Totals[2].Should().Be(new TableTotal("−8", "3", true));
