@@ -58,6 +58,7 @@ public sealed partial class ScoreTableView : ContentView
         _scroll.Scrolled += OnScrolled;
         _scroll.SizeChanged += (_, _) =>
         {
+            SetPointerHit(null);
             topLeft.Invalidate();
             if (_initialScrollDone) _ = ScrollAfterLayoutAsync();
             else TryInitialScroll();
@@ -97,7 +98,12 @@ public sealed partial class ScoreTableView : ContentView
 
         // Платформенные элементы частей существуют только между Loaded и Unloaded.
         Loaded += (_, _) => AttachPlatformInput();
-        Unloaded += (_, _) => DetachPlatformInput();
+        Unloaded += (_, _) =>
+        {
+            StopScoreHighlight();
+            SetPointerHit(null);
+            DetachPlatformInput();
+        };
     }
 
     /// <summary>Прокрутка тела; передаёт событие <see cref="ScrollView.Scrolled"/>.</summary>
@@ -186,8 +192,26 @@ public sealed partial class ScoreTableView : ContentView
         return clip;
     }
 
+    internal float ScoreHighlightOpacity { get; private set; }
+
+    private void StopScoreHighlight()
+    {
+        this.AbortAnimation(nameof(ScoreHighlightOpacity));
+        ScoreHighlightOpacity = 0;
+    }
+
     private void OnStateChanged()
     {
+        StopScoreHighlight();
+        if (IsLoaded && State?.Rows.Any(row => row.Players.Any(p => p.Score.ScoreChanged)) == true)
+        {
+            this.Animate(nameof(ScoreHighlightOpacity), opacity =>
+            {
+                ScoreHighlightOpacity = (float)opacity;
+                _body.Invalidate();
+            }, start: 1, end: 0, rate: 32, length: 1000);
+        }
+
         SetPointerHit(null);
         var previousRow = _trackedRow;
         _trackedRow = -1;

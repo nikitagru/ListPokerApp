@@ -72,25 +72,17 @@ public sealed partial class GameViewModel(INavigationService navigation, GameLib
             Enumerable.Range(0, before.ClosedRoundCount).Any(i => e.PreviousGame.Rounds[i] != e.NewGame.Rounds[i]))
         {
             highlightFrom = before;
-            _ = ClearHighlightAsync(before);
         }
         committedSummary = e.NewSummary;
         if (e.StatusChanged && e.NewSummary.Status != GameStatus.InProgress)
             pendingResults = GameResults.Build(e.NewGame, e.NewSummary);
     }
 
-    private async Task ClearHighlightAsync(GameSummary before)
-    {
-        await Task.Delay(TimeSpan.FromMilliseconds(1200), time);
-        if (!ReferenceEquals(highlightFrom, before)) return;
-        highlightFrom = null;
-        Refresh();
-    }
-
     private void Refresh()
     {
         var pending = NumberEntry?.PendingValue;
         TableState = session is null ? null : TableStateBuilder.Build(session, Focus, pending, input?.Result, highlightFrom);
+        highlightFrom = null;
         HintText = session is null ? "" : HintBuilder.Build(session, Focus, pending, input?.Result);
         OnPropertyChanged(string.Empty);
         UndoCommand.NotifyCanExecuteChanged();

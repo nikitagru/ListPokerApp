@@ -12,7 +12,7 @@ public static class TableRenderer
     private const string DealerMark = " · сдаёт";
 
     public static void Draw(ICanvas canvas, TableState table, TableLayout layout, TablePart part, RectF dirtyRect,
-        bool pinDealer = false)
+        bool pinDealer = false, float scoreHighlightOpacity = 0)
     {
         canvas.SaveState();
         canvas.ClipRectangle(dirtyRect);
@@ -29,7 +29,7 @@ public static class TableRenderer
                 DrawSide(canvas, table, layout, dirtyRect);
                 break;
             case TablePart.Body:
-                DrawBody(canvas, table, layout, dirtyRect);
+                DrawBody(canvas, table, layout, dirtyRect, scoreHighlightOpacity);
                 break;
             case TablePart.BottomLeft:
                 DrawBottomLeft(canvas, layout);
@@ -158,8 +158,10 @@ public static class TableRenderer
         DrawEarlyFinish(canvas, layout, TablePart.Side, dirtyRect);
     }
 
-    private static void DrawBody(ICanvas canvas, TableState table, TableLayout layout, RectF dirtyRect)
+    private static void DrawBody(ICanvas canvas, TableState table, TableLayout layout, RectF dirtyRect,
+        float scoreHighlightOpacity)
     {
+        var highlight = scoreHighlightOpacity > 0 ? ChangedScoreBack.WithAlpha(scoreHighlightOpacity) : null;
         var (first, last) = layout.RowsIn(dirtyRect.Top, dirtyRect.Bottom);
         for (var index = first; index <= last; index++)
         {
@@ -196,7 +198,7 @@ public static class TableRenderer
                 DrawText(canvas, cells.Points.Text, layout.CellRect(index, player, PlayerColumn.Points),
                     layout.CellPadding, HorizontalAlignment.Right);
                 var score = layout.CellRect(index, player, PlayerColumn.Score);
-                if (cells.Score.ScoreChanged) Fill(canvas, ChangedScoreBack, score);
+                if (cells.Score.ScoreChanged && highlight is not null) Fill(canvas, highlight, score);
                 canvas.FontColor = cells.Score.IsNegative ? Negative : Text;
                 DrawText(canvas, cells.Score.Text, score, layout.CellPadding, HorizontalAlignment.Right);
             }

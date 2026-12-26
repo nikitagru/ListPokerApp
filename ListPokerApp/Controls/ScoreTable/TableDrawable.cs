@@ -8,7 +8,7 @@ internal sealed class TableDrawable(ScoreTableView owner, TablePart part) : IDra
         if (owner.State is { } state && owner.CurrentLayout is { } layout)
         {
             TableRenderer.Draw(canvas, state, layout, part, dirtyRect,
-                pinDealer: owner.Width < layout.TotalSize.Width);
+                pinDealer: owner.Width < layout.TotalSize.Width, scoreHighlightOpacity: owner.ScoreHighlightOpacity);
         }
     }
 }

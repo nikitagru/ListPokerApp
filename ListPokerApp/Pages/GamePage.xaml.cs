@@ -25,7 +25,6 @@ public partial class GamePage : ContentPage
         viewModel.GameFinished += OnGameFinished;
         viewModel.ExportRequested += OnExportRequested;
         Table.PointerOverCell += OnPointerOverCell;
-        Table.SizeChanged += (_, _) => PointsHint.IsVisible = false;
         Table.CellTapped += (_, hit) =>
         {
             if (hit.InputCell is { } cell) viewModel.Select(cell);
@@ -40,7 +39,8 @@ public partial class GamePage : ContentPage
     private void OnPointerOverCell(object? sender, TableHit? hit)
     {
         if (hit is not { Column: PlayerColumn.Points } cell ||
-            Table.State?.Rows[cell.Row].Players[cell.Player].Points.Explanation is not { } text ||
+            Table.State?.Rows[cell.Row].Players[cell.Player].Points is not
+                { Kind: TableRowKind.Closed, Explanation: { } text } ||
             Table.CellBounds(cell) is not { } bounds)
         {
             PointsHint.IsVisible = false;
@@ -53,6 +53,7 @@ public partial class GamePage : ContentPage
         var x = Math.Clamp(bounds.Center.X - size.Width / 2, 0, Math.Max(0, Table.Width - size.Width));
         var y = bounds.Top - size.Height - 4;
         if (y < 0) y = bounds.Bottom + 4;
+        y = Math.Clamp(y, 0, Math.Max(0, Table.Height - size.Height));
         AbsoluteLayout.SetLayoutBounds(PointsHint, new Rect(x, y, size.Width, size.Height));
     }
 

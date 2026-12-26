@@ -223,12 +223,21 @@ public class TableStateTests
         session.ApplyEdit().IsAccepted.Should().BeTrue();
         state = TableStateBuilder.Build(session, previousSummary: original);
         state.Rows[0].ShowEditButtons.Should().BeFalse();
-        state.Rows[0].Players.Select(p => p.Score.ScoreChanged).Should().Equal(true, false, true);
-        state.Rows[1].Players.Select(p => p.Score.ScoreChanged).Should().Equal(true, false, true);
-        state.Rows[2].Players.Should().OnlyContain(p => !p.Score.ScoreChanged);
+        AssertChangedScores(state);
         var edited = session.Summary;
         session.Undo();
-        TableStateBuilder.Build(session, previousSummary: edited).Rows[1].Players[2].Score.ScoreChanged.Should().BeTrue();
+        AssertChangedScores(TableStateBuilder.Build(session, previousSummary: edited));
+        var undone = session.Summary;
+        session.Redo();
+        AssertChangedScores(TableStateBuilder.Build(session, previousSummary: undone));
+        TableStateBuilder.Build(session).Rows.SelectMany(row => row.Players).Should().OnlyContain(p => !p.Score.ScoreChanged);
+
+        static void AssertChangedScores(TableState snapshot)
+        {
+            snapshot.Rows[0].Players.Select(p => p.Score.ScoreChanged).Should().Equal(true, false, true);
+            snapshot.Rows[1].Players.Select(p => p.Score.ScoreChanged).Should().Equal(true, false, true);
+            snapshot.Rows.Skip(2).SelectMany(row => row.Players).Should().OnlyContain(p => !p.Score.ScoreChanged);
+        }
     }
 
     [Fact]
