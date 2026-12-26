@@ -1,4 +1,8 @@
-<?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<svg width="456" height="456" viewBox="0 0 456 456" version="1.1" xmlns="http://www.w3.org/2000/svg">
-    <rect x="0" y="0" width="456" height="456" fill="#512BD4" />
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <rect x="22" y="24" width="57" height="78" rx="8" fill="#F6BF61" transform="rotate(-14 50 63)"/>
+  <g transform="rotate(9 77 65)">
+    <rect x="46" y="22" width="62" height="86" rx="9" fill="#FFFDF5" stroke="#11564C" stroke-width="4"/>
+    <path fill="#C83342" d="M77 86 59 65C46 48 68 38 77 52 86 38 108 48 95 65Z"/>
+    <path fill="#C83342" d="m58 30 4 6-4 6-4-6zm38 58 4 6-4 6-4-6z"/>
+  </g>
 </svg>

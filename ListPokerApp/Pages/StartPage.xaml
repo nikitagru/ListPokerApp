@@ -17,7 +17,7 @@
     <Grid Padding="24" RowDefinitions="Auto,*" RowSpacing="16">
         <VerticalStackLayout Spacing="12">
             <Label Text="Расписной покер" FontSize="24" SemanticProperties.HeadingLevel="Level1" />
-            <HorizontalStackLayout x:Name="Actions" Spacing="8" IsEnabled="{Binding IsReady}">
+            <HorizontalStackLayout Spacing="8" IsEnabled="{Binding IsReady}">
                 <Button Text="Новая игра" Command="{Binding NewGameCommand}" AutomationId="NewGame" />
                 <Button Text="Продолжить" Command="{Binding ContinueCommand}" IsVisible="{Binding HasUnfinishedGame}"
                         AutomationId="ContinueGame" />

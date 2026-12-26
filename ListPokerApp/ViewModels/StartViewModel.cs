@@ -143,9 +143,4 @@ public sealed partial class StartViewModel(
             await dialogs.AlertAsync("Не удалось удалить игру", "Попробуйте ещё раз.");
         }
     }
-
-#if DEBUG
-    [RelayCommand]
-    private Task OpenPrototype() => navigation.GoToPrototype();
-#endif
 }
